@@ -22,6 +22,8 @@ html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1)
 .vc-line{height:52px}
 .vc-track{height:44px}
 .vc-dur{line-height:14px}
-/* received voice: photo on the bottom-left corner instead */
+/* received voice is a mirror image: photo bottom-left, play button on the right */
 .ch-msg.their.voice .vc-ava{right:auto;left:8px}
-.ch-msg.their.voice time{right:12px}
+.ch-msg.their.voice .vc-line{flex-direction:row-reverse}
+.ch-msg.their.voice .vc-dur{margin:-2px 40px 0 0;text-align:right}
+.ch-msg.their.voice time{right:auto;left:12px}
