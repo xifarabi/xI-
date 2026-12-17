@@ -1,6 +1,8 @@
 html.gx-light{filter:invert(1) hue-rotate(180deg);background:#000;min-height:100%}
-/* GitHub button and Google logo keep their own colours */
-html.gx-light :is(#githubBtn,#googleBtn svg){filter:invert(1) hue-rotate(180deg)}
+/* sign-in buttons keep their own colours: Google white, GitHub dark */
+html.gx-light :is(#githubBtn,#googleBtn){filter:invert(1) hue-rotate(180deg)}
+/* dim layers behind panels stay dark after the page is inverted */
+html.gx-light :is(.sp-backdrop,.cd-wrap,.gx-th){background:rgba(255,255,255,.45)}
 /* photos and videos keep their real colours */
 html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
 /* coloured parts keep their real colours too */
