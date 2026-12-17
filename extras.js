@@ -21,47 +21,70 @@
 
 /* Security (authenticator app) lives in mfa.js, loaded from index.html */
 
-/* Loader shown only while the two-step (MFA) check runs after sign-in:
-   small balls make a long wave, then spin in a circle, again and again. */
+/* Sign-in loader (Windows-style ring: dots chase each other round a circle).
+   It covers the whole screen, with no site name, from page start while a saved sign-in is being
+   resumed, through the two-step (MFA) check, until either the code box is shown or the home page is ready. */
 (function(){
-  var N=9, GAP=20, AMP=15, RAD=34, CYCLE=6;
+  var root=document.documentElement, body=document.body;
+  var N=5, STEP=0.15, PERIOD=2.1, TRAVEL=0.8, RAD=18;
   var st=document.createElement('style');
-  st.textContent='.mfl{position:fixed;inset:0;z-index:2147482000;display:none;background:#000}'
-    +'body.in-app:not(.mfa-ok) .mfl{display:block}'
-    +'.mfl i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;will-change:transform}';
+  st.textContent='.mfl{position:fixed;inset:0;z-index:2147483000;display:none;background:#000}'
+    +'html.mfl-on .mfl{display:block}'
+    +'.mfl i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;opacity:0;will-change:transform,opacity}';
   document.head.appendChild(st);
   var box=document.createElement('div');
   box.className='mfl'; box.setAttribute('role','status'); box.setAttribute('aria-label','Loading');
   var dots=[];
   for(var k=0;k<N;k++){var d=document.createElement('i');box.appendChild(d);dots.push(d)}
-  document.body.appendChild(box);
+  body.appendChild(box);
 
   var reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function on(){var c=document.body.classList;return c.contains('in-app')&&!c.contains('mfa-ok')}
-  function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
   var running=false, t0=0;
 
+  function saved(){
+    try{
+      if(/[?#&](code|access_token)=/.test(location.search+location.hash))return true;
+      return Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)});
+    }catch(e){return false}
+  }
+  function loading(){
+    if(document.querySelector('.mfs'))return false;            /* code box is up */
+    var c=body.classList;
+    if(c.contains('in-app'))return !c.contains('mfa-ok');      /* signed in: wait for the MFA check */
+    var login=document.getElementById('login');
+    if(login&&!login.classList.contains('hidden'))return false; /* login page is showing */
+    return saved();                                             /* resuming a saved sign-in */
+  }
+
   function draw(t){
-    /* 0-2.4s wave, 2.4-3s into circle, 3-5.4s spin, 5.4-6s back to line */
-    var p=t%CYCLE, b;
-    if(p<2.4)b=0; else if(p<3)b=ease((p-2.4)/0.6); else if(p<5.4)b=1; else b=1-ease((p-5.4)/0.6);
     for(var i=0;i<N;i++){
-      var lx=(i-(N-1)/2)*GAP, ly=Math.sin(t*5-i*0.7)*AMP;
-      var a=i/N*6.2832+t*3.2, cx=Math.cos(a)*RAD, cy=Math.sin(a)*RAD;
-      dots[i].style.transform='translate('+(lx+(cx-lx)*b).toFixed(1)+'px,'+(ly+(cy-ly)*b).toFixed(1)+'px)';
+      var u=(((t-i*STEP)%PERIOD)+PERIOD)%PERIOD/PERIOD, m=u/TRAVEL;
+      if(m>1){dots[i].style.opacity=0;continue}
+      var f=m*m*(3-2*m);                                  /* slow, fast, slow */
+      var a=-1.5708+f*6.2832;
+      var op=Math.min(1,m*10,(1-m)*10);
+      dots[i].style.opacity=op<0?0:op.toFixed(2);
+      dots[i].style.transform='translate('+(Math.cos(a)*RAD).toFixed(1)+'px,'+(Math.sin(a)*RAD).toFixed(1)+'px)';
     }
   }
   function frame(now){
-    if(!on()){running=false;return}
+    if(!root.classList.contains('mfl-on')){running=false;return}
     draw((now-t0)/1000);
     requestAnimationFrame(frame);
   }
-  function check(){
-    if(!on()||running)return;
-    if(reduced){draw(0);return}
-    running=true; t0=performance.now();
-    requestAnimationFrame(frame);
+  function update(){
+    var want=loading(), has=root.classList.contains('mfl-on');
+    if(want&&!has)root.classList.add('mfl-on');
+    else if(!want&&has)root.classList.remove('mfl-on');
+    if(want&&!running){
+      if(reduced){for(var i=0;i<N;i++){dots[i].style.opacity=1;dots[i].style.transform='translate('+(Math.cos(i*1.2566-1.5708)*RAD).toFixed(1)+'px,'+(Math.sin(i*1.2566-1.5708)*RAD).toFixed(1)+'px)'}return}
+      running=true; t0=performance.now(); requestAnimationFrame(frame);
+    }
   }
-  new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:['class']});
-  check();
+  window.__mflReady=true;
+  var mo=new MutationObserver(update);
+  mo.observe(body,{attributes:true,attributeFilter:['class'],childList:true});
+  var lg=document.getElementById('login');
+  if(lg)mo.observe(lg,{attributes:true,attributeFilter:['class']});
+  update();
 })();
