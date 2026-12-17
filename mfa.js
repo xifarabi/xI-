@@ -1,4 +1,4 @@
-/* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) */
+/* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) + backup codes */
 (function(){
   if(window.__mfaLoaded)return;
   window.__mfaLoaded=true;
@@ -20,6 +20,8 @@
     +'.mfa-key{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%}'
     +'.mfa .mfa-copy{padding:0;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid #444;background:#111;color:#fff;cursor:pointer}'
     +'.mfa .mfa-copy.done{color:#4ade80;border-color:#4ade80}'
+    +'.mfa-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}'
+    +'.mfa .mfa-codes code{padding:11px 4px;border:1px solid #333;border-radius:10px;background:#111;font-size:15px;letter-spacing:.08em;word-break:normal}'
     +'.mfa input{width:100%;height:50px;border-radius:14px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em}'
     +'.mfa input.bad{border-color:#ff4d4f}'
     +'.mfa button{padding:14px}.mfa button.sub{background:none;color:#fff;border-color:#444}'
@@ -36,6 +38,7 @@
     +'.mfs p{margin:0;font-size:14px;line-height:1.5;opacity:.7}'
     +'.mfs p.mfs-msg{min-height:20px;opacity:1;color:#ff6b6b}'
     +'.mfs input{width:100%;max-width:340px;height:54px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em;outline:none}'
+    +'.mfs input.bk{font-size:19px;letter-spacing:.14em}'
     +'.mfs input:focus{border-color:#4c8dff}'
     +'.mfs input.bad{border-color:#ff4d4f}'
     +'.mfs button{appearance:none;-webkit-appearance:none;margin:0;font:inherit;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .15s ease,opacity .2s ease}'
@@ -90,20 +93,29 @@
     });
   }
   function factors(c){return c.auth.mfa.listFactors().then(must)}
+  function verifiedTotp(f){return (f.totp||[]).filter(function(x){return x.status==='verified'})[0]}
 
-  function open(){
-    show('Security','Loading…');
+  /* ===== Settings > Security: two options. Authenticator on top, Backup codes below. ===== */
+  function menu(){
+    var w=show('Security','Choose how to protect your account.');
+    btn(w,'Authenticator app',authenticator);
+    btn(w,'Backup codes',backupCodes,'sub');
+    btn(w,'Back',close,'sub');
+  }
+
+  function authenticator(){
+    show('Authenticator app','Loading…');
     client().then(function(c){
       return factors(c).then(function(f){
-        var on=(f.totp||[]).filter(function(x){return x.status==='verified'})[0];
+        var on=verifiedTotp(f);
         if(on){
           var w=show('Authenticator is on','To turn it off, enter the code from your app.');
           codeForm(w,'Turn off',on.id,function(){return c.auth.mfa.unenroll({factorId:on.id}).then(must).then(function(){
-            var d=show('Authenticator is off','Two-step sign-in has been removed.');btn(d,'Done',close)})});
-          btn(w,'Back',close,'sub'); return;
+            var d=show('Authenticator is off','Two-step sign-in has been removed.');btn(d,'Done',menu)})});
+          btn(w,'Back',menu,'sub'); return;
         }
         var s=show('Authenticator app','Protect your account with a 6-digit code from Google Authenticator or a similar app.');
-        btn(s,'Set up',function(){enroll(c)}); btn(s,'Back',close,'sub');
+        btn(s,'Set up',function(){enroll(c)}); btn(s,'Back',menu,'sub');
       });
     }).catch(fail);
   }
@@ -128,10 +140,53 @@
       };
       key.append(kc,cb);
       w.append(img,a,key);
-      codeForm(w,'Turn on',d.id,function(){var ok=show('Authenticator is on','You will be asked for a code when you sign in.');btn(ok,'Done',close)});
-      btn(w,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});close()},'sub');
+      codeForm(w,'Turn on',d.id,function(){
+        var ok=show('Authenticator is on','Next, create your backup codes in case you lose your phone.');
+        btn(ok,'Create backup codes',backupCodes); btn(ok,'Done',menu,'sub');
+      });
+      btn(w,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});menu()},'sub');
     }).catch(fail);
   }
+
+  /* ===== Backup codes ===== */
+  function backupCodes(){
+    show('Backup codes','Loading…');
+    client().then(function(c){
+      return factors(c).then(function(f){
+        if(!verifiedTotp(f)){
+          var w=show('Backup codes','Turn on the authenticator app first. Backup codes work together with it.');
+          btn(w,'Set up authenticator',authenticator); btn(w,'Back',menu,'sub'); return;
+        }
+        return c.rpc('goyame_backup_status').then(must).then(function(n){
+          n=Number(n)||0;
+          var w=show('Backup codes',n>0
+            ?n+' unused backup code'+(n===1?'':'s')+' left. Each code works once.'
+            :'You have no backup codes yet. Create them and keep them somewhere safe.');
+          btn(w,n>0?'Create new codes':'Create codes',function(){makeCodes(c)});
+          btn(w,'Back',menu,'sub');
+        });
+      });
+    }).catch(fail);
+  }
+  function makeCodes(c){
+    show('Backup codes','Creating…');
+    c.rpc('goyame_backup_generate').then(must).then(function(list){
+      list=list||[];
+      var w=show('Save your codes','Write them down or copy them now. They are shown only once. Each code works once, and new codes cancel the old ones.');
+      var g=el('div',null,'mfa-codes');
+      list.forEach(function(x){g.appendChild(el('code',x))});
+      w.appendChild(g);
+      var cp=btn(w,'Copy all',function(){
+        copyText(list.join('\n')).then(function(){
+          cp.textContent='Copied';
+          setTimeout(function(){cp.textContent='Copy all'},1600);
+        }).catch(function(){});
+      });
+      btn(w,'Done',menu,'sub');
+    }).catch(fail);
+  }
+
+  function open(){menu()}
   row.addEventListener('click',function(e){e.stopPropagation();open()});
 
   /* ===== Ask for the code on the login page (half-height sheet rising from the bottom) =====
@@ -140,7 +195,15 @@
      If the check keeps failing, the app is NOT shown: the person is sent back to login. */
   var passed=false, checking=false, sheetOpen=false, tries=0, sheet=null;
   function inApp(){return document.body.classList.contains('in-app')}
-  function ok(){if(!document.body.classList.contains('mfa-ok'))document.body.classList.add('mfa-ok')}
+  function ok(){
+    if(!document.body.classList.contains('mfa-ok'))document.body.classList.add('mfa-ok');
+    try{
+      if(sessionStorage.getItem('mfa_recovered')){
+        sessionStorage.removeItem('mfa_recovered');
+        setTimeout(function(){if(window.showToast)window.showToast('Backup code used','The authenticator is off. Turn it on again in Settings, Security.','inf')},700);
+      }
+    }catch(e){}
+  }
   function lock(){if(document.body.classList.contains('mfa-ok'))document.body.classList.remove('mfa-ok')}
 
   /* No network needed: level and verified factor come from the saved session */
@@ -174,19 +237,38 @@
     var wrap=el('div',null,'mfs'), sh=el('div',null,'mfs-sheet'), ic=el('div',null,'mfs-ic');
     sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','Enter your code');
     ic.innerHTML=shield;
+    var h=el('h3','Enter your code'), pp=el('p','Open your authenticator app and type the 6-digit code.');
     var i=el('input'); i.type='text'; i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code');
     var msg=el('p',null,'mfs-msg'); msg.setAttribute('role','alert');
     var b=el('button','Verify','mfs-btn'); b.type='button';
+    var alt=el('button','Use a backup code','mfs-out'); alt.type='button';
     var out=el('button','Log Out','mfs-out'); out.type='button';
-    sh.append(el('i',null,'mfs-grab'),ic,el('h3','Enter your code'),el('p','Open your authenticator app and type the 6-digit code.'),i,msg,b,out);
+    sh.append(el('i',null,'mfs-grab'),ic,h,pp,i,msg,b,alt,out);
     wrap.appendChild(sh);
     wrap.addEventListener('click',function(e){e.stopPropagation()});
 
+    var backup=false;
     function bad(t){i.classList.add('bad');i.setAttribute('aria-invalid','true');msg.textContent=t}
     function clear(){i.classList.remove('bad');i.removeAttribute('aria-invalid');msg.textContent=''}
-    i.addEventListener('input',function(){i.value=i.value.replace(/\D/g,'');clear()});
-    function submit(){
-      if(b.disabled)return;
+    function mode(on){
+      backup=on; clear(); i.value='';
+      h.textContent=on?'Enter a backup code':'Enter your code';
+      pp.textContent=on
+        ?'Type one of the backup codes you saved. It works once, and it turns the authenticator off so you can set it up again.'
+        :'Open your authenticator app and type the 6-digit code.';
+      i.maxLength=on?11:6; i.placeholder=on?'XXXXX-XXXXX':'000000';
+      i.inputMode=on?'text':'numeric'; i.autocomplete=on?'off':'one-time-code';
+      i.setAttribute('aria-label',on?'Backup code':'6-digit code');
+      i.classList.toggle('bk',on);
+      alt.textContent=on?'Use authenticator code':'Use a backup code';
+      try{i.focus()}catch(e){}
+    }
+    alt.addEventListener('click',function(){mode(!backup)});
+    i.addEventListener('input',function(){
+      i.value=backup?i.value.toUpperCase().replace(/[^A-Z0-9-]/g,''):i.value.replace(/\D/g,'');
+      clear();
+    });
+    function submitCode(){
       var v=i.value.trim();
       if(!/^\d{6}$/.test(v)){bad('Enter the 6-digit code.');return}
       b.disabled=true; b.textContent='Checking…'; clear();
@@ -197,6 +279,32 @@
         b.disabled=false; b.textContent='Verify';
         bad(codeErr(e)); i.select();
       });
+    }
+    function submitBackup(){
+      var v=i.value.replace(/[^A-Z0-9]/g,'');
+      if(v.length!==10){bad('Enter the 10-character backup code.');return}
+      b.disabled=true; b.textContent='Checking…'; clear();
+      c.rpc('goyame_backup_use',{p_code:v}).then(must).then(function(good){
+        if(!good){
+          b.disabled=false; b.textContent='Verify';
+          bad('Wrong backup code. Please try again.'); i.select();
+          return;
+        }
+        b.textContent='Verified';
+        try{sessionStorage.setItem('mfa_recovered','1')}catch(e){}
+        /* the authenticator was removed on the server: refresh the session, then open the app */
+        return c.auth.refreshSession().then(function(){location.reload()},function(){location.reload()});
+      }).catch(function(e){
+        b.disabled=false; b.textContent='Verify';
+        var m=String((e&&e.message)||'');
+        bad(/too many/i.test(m)?'Too many tries. Wait 15 minutes and try again.'
+          :/fetch|network|timeout/i.test(m)?'Could not reach the server. Check your internet and try again.'
+          :'Wrong backup code. Please try again.');
+      });
+    }
+    function submit(){
+      if(b.disabled)return;
+      if(backup)submitBackup(); else submitCode();
     }
     b.addEventListener('click',submit);
     i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submit()}});
