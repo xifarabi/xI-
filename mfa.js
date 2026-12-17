@@ -106,17 +106,18 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
-  /* Monochrome Google Authenticator mark: complete segmented ring and centre dot. */
+  /* Google Authenticator mark in grey: four rounded arcs with a centre dot.
+     Drawn with plain arc paths (no dash tricks, no rotate transforms) so it renders fully in every browser. */
   function gaIcon(cls,size){
     var s=el('span',null,cls), z=size||26;
     s.setAttribute('aria-hidden','true');
-    s.style.cssText='width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;display:grid;place-items:center;overflow:visible;flex:none';
-    s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke-width="3.4" stroke-linecap="round" aria-label="Google Authenticator" role="img" style="display:block;overflow:visible;flex:none">'
-      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(-90 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(0 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(90 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(180 12 12)"/>'
-      +'<circle cx="12" cy="12" r="2.4" fill="#c4c4c4" stroke="none"/></svg>';
+    s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" style="display:block;overflow:visible">'
+      +'<g fill="none" stroke="#9a9a9a" stroke-width="3.6" stroke-linecap="round">'
+      +'<path d="M13.8 4.21A8 8 0 0 1 19.79 10.2"/>'
+      +'<path d="M19.79 13.8A8 8 0 0 1 13.8 19.79"/>'
+      +'<path d="M10.2 19.79A8 8 0 0 1 4.21 13.8"/>'
+      +'<path d="M4.21 10.2A8 8 0 0 1 10.2 4.21"/>'
+      +'</g><circle cx="12" cy="12" r="2.3" fill="#9a9a9a"/></svg>';
     return s;
   }
   function close(){box.hidden=true;box.innerHTML=''}
