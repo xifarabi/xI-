@@ -107,18 +107,20 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
-  /* Google Authenticator mark in grey: four rounded arcs with a centre dot.
-     Drawn with plain arc paths (no dash tricks, no rotate transforms) so it renders fully in every browser. */
+  /* Google Authenticator logo (the real six-arm mark, full colour): six rounded arms from the centre
+     plus the dark-blue triangle. Plain paths only, so it renders completely in every browser. */
   function gaIcon(cls,size){
     var s=el('span',null,cls), z=size||26;
     s.setAttribute('aria-hidden','true');
     s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" style="display:block;overflow:visible">'
-      +'<g fill="none" stroke="#9a9a9a" stroke-width="3.6" stroke-linecap="round">'
-      +'<path d="M13.8 4.21A8 8 0 0 1 19.79 10.2"/>'
-      +'<path d="M19.79 13.8A8 8 0 0 1 13.8 19.79"/>'
-      +'<path d="M10.2 19.79A8 8 0 0 1 4.21 13.8"/>'
-      +'<path d="M4.21 10.2A8 8 0 0 1 10.2 4.21"/>'
-      +'</g><circle cx="12" cy="12" r="2.3" fill="#9a9a9a"/></svg>';
+      +'<g fill="none" stroke-width="3.5" stroke-linecap="round">'
+      +'<path d="M12 12L2.75 12" stroke="#34A853"/>'
+      +'<path d="M12 12L7.37 3.99" stroke="#FBBC04"/>'
+      +'<path d="M12 12L21.25 12" stroke="#1A73E8"/>'
+      +'<path d="M12 12L16.62 3.99" stroke="#1A73E8"/>'
+      +'<path d="M12 12L16.62 20.01" stroke="#EA4335"/>'
+      +'<path d="M12 12L7.38 20.01" stroke="#EA4335"/>'
+      +'</g><path d="M12 8.75L8.75 13.8H15.25z" fill="#174EA6"/></svg>';
     return s;
   }
   function close(){box.hidden=true;box.innerHTML=''}
