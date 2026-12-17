@@ -5,6 +5,7 @@
   var lang=document.getElementById('langWrap');
   if(!lang)return;
   var shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+  var keyIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg>';
   var copyIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
   var checkIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var row=document.createElement('button');
@@ -25,6 +26,8 @@
     +'.mfa input{width:100%;height:50px;border-radius:14px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em}'
     +'.mfa input.bad{border-color:#ff4d4f}'
     +'.mfa button{padding:14px}.mfa button.sub{background:none;color:#fff;border-color:#444}'
+    +'.mfa button.opt{display:flex;align-items:center;gap:14px;justify-content:flex-start;text-align:left;width:100%}'
+    +'.mfa button.opt svg{width:24px;height:24px;flex:none}'
     /* code sheet on the login page */
     +'.mfs{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.62);opacity:0;transition:opacity .35s ease}'
     +'.mfs.show{opacity:1}'
@@ -59,6 +62,7 @@
     box.innerHTML=''; var w=el('div'); w.append(el('h3',title),el('p',note)); box.appendChild(w); box.hidden=false; return w;
   }
   function btn(w,text,fn,cls){var b=el('button',text,cls);b.type='button';b.onclick=fn;w.appendChild(b);return b}
+  function opt(w,icon,text,fn){var b=el('button',null,'opt');b.type='button';b.innerHTML=icon+'<span>'+text+'</span>';b.onclick=fn;w.appendChild(b);return b}
   function close(){box.hidden=true;box.innerHTML=''}
   function fail(e){var w=show('Something went wrong',(e&&e.message)||'Please try again.');btn(w,'Close',close)}
   function codeErr(e){
@@ -98,8 +102,8 @@
   /* ===== Settings > Security: two options. Authenticator on top, Backup codes below. ===== */
   function menu(){
     var w=show('Security','Choose how to protect your account.');
-    btn(w,'Authenticator app',authenticator);
-    btn(w,'Backup codes',backupCodes,'sub');
+    opt(w,shield,'Authenticator app',authenticator);
+    opt(w,keyIcon,'Backup codes',backupCodes);
     btn(w,'Back',close,'sub');
   }
 
