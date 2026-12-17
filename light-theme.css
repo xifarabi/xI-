@@ -27,3 +27,5 @@ html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1)
 .ch-msg.their.voice .vc-line{flex-direction:row-reverse}
 .ch-msg.their.voice .vc-dur{margin:-2px 40px 0 0;text-align:right}
 .ch-msg.their.voice time{right:auto;left:12px}
+/* received voice plays from the play button side: right to left */
+.ch-msg.their.voice .vc-bars{transform:scaleX(-1)}
