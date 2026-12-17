@@ -29,7 +29,21 @@ body.in-app:not(.mfa-ok) .page,
 body.in-app:not(.mfa-ok) header,
 body.in-app:not(.mfa-ok) .sp-tab,
 body.in-app:not(.mfa-ok) .sr-tab{visibility:hidden!important}
+/* While the sign-in loader shows (class set below, then managed by extras.js), nothing of the site is visible: no name, header or footer */
+html.mfl-on header,html.mfl-on footer,html.mfl-on .page,html.mfl-on .sp-tab,html.mfl-on .sr-tab,html.mfl-on #galaxyBg{visibility:hidden!important}
+/* Behind the code box the login page stays blank (no site name) */
+body:has(.mfs) #login,body:has(.mfs) #galaxyBg,body:has(.mfs) header{visibility:hidden!important}
 </style>
+<script>
+/* From the very first paint: if a saved sign-in exists (or we just came back from GitHub/Google), show nothing but the loader */
+try{
+  if(/[?#&](code|access_token)=/.test(location.search+location.hash)||Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)})){
+    document.documentElement.classList.add('mfl-on');
+    /* safety: if the loader script never starts, do not leave the screen blank */
+    setTimeout(function(){if(!window.__mflReady)document.documentElement.classList.remove('mfl-on')},15000);
+  }
+}catch(e){}
+</script>
 </head>
 
 <body>
