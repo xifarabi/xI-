@@ -7,31 +7,18 @@
 
   /* =====================================================================
      Language
+     The site is English only for now.
+     To add a language later: add one line to LANGS below, like
+       { id: 'xx', name: 'Native name', flag: '<svg shapes of the flag>' }
+     and put the translation API key in config.js. translate.js then translates the texts of texts.js.
      ===================================================================== */
   var LANG_KEY = 'gox_lang';
   var FLAG_OPEN = '<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
   var LANGS = [
-    { id: 'en', name: 'English', flag: '<rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/>' },
-    { id: 'bn', name: 'বাংলা', flag: '<rect width="60" height="40" fill="#006A4E"/><circle cx="27" cy="20" r="11" fill="#F42A41"/>' },
-    { id: 'hi', name: 'हिन्दी', flag: '<rect width="60" height="40" fill="#fff"/><rect width="60" height="13.4" fill="#FF9933"/><rect y="26.6" width="60" height="13.4" fill="#138808"/><circle cx="30" cy="20" r="5" fill="none" stroke="#000080" stroke-width="1.4"/>' },
-    { id: 'es', name: 'Español', flag: '<rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/>' },
-    { id: 'fr', name: 'Français', flag: '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>' }
+    { id: 'en', name: 'English', flag: '<rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/>' }
   ];
+  window.GX_LANGS = LANGS.map(function (l) { return l.id; });   // translate.js reads this list
   var TICK_SVG = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
-
-  // Each entry: English text -> [bn, hi, es, fr]
-  var DICT = {};
-  function T(en, bn, hi, es, fr) { DICT[en] = { bn: bn, hi: hi, es: es, fr: fr }; }
-  (window.GX_TEXTS || []).forEach(function (a) { T.apply(null, a); });   // all texts live in texts.js
-
-
-  var PATTERNS = [
-    { re: /^Opening (.+)…$/,
-      bn: function (x) { return x + ' খুলছি…'; },
-      hi: function (x) { return x + ' खोल रहे हैं…'; },
-      es: function (x) { return 'Abriendo ' + x + '…'; },
-      fr: function (x) { return 'Ouverture de ' + x + '…'; } }
-  ];
 
   var curLang = 'en';
   try {
@@ -40,49 +27,9 @@
   } catch (e) {}
   document.documentElement.lang = curLang;
 
-  var trUsed = false;
-
-  function trText(s) {
-    if (curLang === 'en') return s;
-    var t = s.trim();
-    if (!t) return s;
-    var hit = DICT[t];
-    if (hit && hit[curLang]) return s.replace(t, hit[curLang]);
-    for (var i = 0; i < PATTERNS.length; i++) {
-      var m = PATTERNS[i].re.exec(t);
-      if (m && PATTERNS[i][curLang]) return s.replace(t, PATTERNS[i][curLang](m[1]));
-    }
-    return s;
-  }
-  function tr(s) { return trText(s); }
-
-  function trNode(node) {
-    var cur = node.nodeValue;
-    var base = (node.__tr !== undefined && cur === node.__tr) ? node.__en : cur;
-    var out = trText(base);
-    if (out !== base) {
-      node.__en = base;
-      node.__tr = out;
-      trUsed = true;
-      if (cur !== out) node.nodeValue = out;
-    } else {
-      if (node.__tr !== undefined && cur === node.__tr) node.nodeValue = base;
-      node.__tr = undefined;
-    }
-  }
-  function trTree(el) {
-    if (el.nodeType === 3) return trNode(el);
-    if (el.nodeType !== 1) return;
-    var tag = el.tagName;
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
-    for (var c = el.firstChild; c; c = c.nextSibling) trTree(c);
-  }
-  var trQueued = false;
-  function trSchedule() {
-    if (trQueued || (curLang === 'en' && !trUsed)) return;
-    trQueued = true;
-    requestAnimationFrame(function () { trQueued = false; trTree(document.body); });
-  }
+  // Texts are shown as they are; translate.js (translation API) swaps them on the page when a language other than English is chosen
+  function tr(s) { return s; }
+  var T = tr;
 
   function flagHtml(l) { return '<span class="flag">' + FLAG_OPEN + l.flag + '</svg></span>'; }
 
@@ -106,8 +53,7 @@
     if (!LANGS.some(function (l) { return l.id === id; })) return;
     curLang = id;
     try { localStorage.setItem(LANG_KEY, id); } catch (e) {}
-    document.documentElement.lang = id;
-    trTree(document.body);
+    document.documentElement.lang = id;   // translate.js watches this and translates the page
     renderLangUi();
   }
   function closeLangMenu() {
@@ -124,8 +70,6 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLangMenu(); });
 
   renderLangUi();
-  if (curLang !== 'en') trTree(document.body);
-  new MutationObserver(trSchedule).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   /* =====================================================================
      Loader, pages, toast
