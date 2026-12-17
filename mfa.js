@@ -40,8 +40,9 @@
     /* .mfa .mfa-item: must beat the site-wide "button" rule (round pill shape, hidden overflow) that was cutting the icons in half */
     +'.mfa .mfa-item{display:flex;align-items:flex-start;gap:14px;width:100%;box-sizing:border-box;padding:16px;border-top:1px solid #1d1d1d;border-radius:0;overflow:visible}'
     +'.mfa-card>.mfa-item:first-child{border-top:0}'
-    +'.mfa-ic{width:42px;height:42px;border-radius:12px;background:#1a1a1a;display:grid;place-items:center;flex:none;overflow:visible}'
-    +'.mfa-ic svg{display:block;flex:none;overflow:visible}'
+    +'.mfa-ic{width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;border-radius:12px;background:#1a1a1a;display:grid;place-items:center;flex:none;overflow:visible}'
+    +'.mfa .mfa-item>.mfa-ic{flex:0 0 42px;overflow:visible}'
+    +'.mfa .mfa-ic svg{display:block;width:26px;height:26px;max-width:none;max-height:none;flex:none;overflow:visible;box-sizing:content-box}'
     +'.mfa-ic.add{background:none;border:1.5px dashed #555}'
     +'.mfa-ic.red{color:#ff6b6b}'
     +'.mfa-tx{flex:1;min-width:0}'
@@ -105,15 +106,17 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
-  /* Authenticator app icon (drawn like the Google Authenticator logo: a ring in Google's four colours with a white centre dot) */
+  /* Monochrome Google Authenticator mark: complete segmented ring and centre dot. */
   function gaIcon(cls,size){
     var s=el('span',null,cls), z=size||26;
-    s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke-width="3.4" aria-label="Authenticator app" role="img">'
-      +'<circle cx="12" cy="12" r="8" stroke="#4285F4" stroke-dasharray="12.57 37.7" transform="rotate(-90 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#EA4335" stroke-dasharray="12.57 37.7" transform="rotate(0 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#FBBC05" stroke-dasharray="12.57 37.7" transform="rotate(90 12 12)"/>'
-      +'<circle cx="12" cy="12" r="8" stroke="#34A853" stroke-dasharray="12.57 37.7" transform="rotate(180 12 12)"/>'
-      +'<circle cx="12" cy="12" r="2.4" fill="#fff" stroke="none"/></svg>';
+    s.setAttribute('aria-hidden','true');
+    s.style.cssText='width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;display:grid;place-items:center;overflow:visible;flex:none';
+    s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke-width="3.4" stroke-linecap="round" aria-label="Google Authenticator" role="img" style="display:block;overflow:visible;flex:none">'
+      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(-90 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(0 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(90 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#9a9a9a" stroke-dasharray="12.57 37.7" transform="rotate(180 12 12)"/>'
+      +'<circle cx="12" cy="12" r="2.4" fill="#c4c4c4" stroke="none"/></svg>';
     return s;
   }
   function close(){box.hidden=true;box.innerHTML=''}
