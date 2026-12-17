@@ -1,33 +1,78 @@
-/* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) + backup codes */
+/* Security: two-step sign-in with authenticator apps (Supabase TOTP MFA) + backup codes */
 (function(){
   if(window.__mfaLoaded)return;
   window.__mfaLoaded=true;
   var lang=document.getElementById('langWrap');
   if(!lang)return;
-  var shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-  var keyIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg>';
-  var copyIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
-  var checkIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function svg(p,s){return '<svg viewBox="0 0 24 24" width="'+(s||22)+'" height="'+(s||22)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+  var P={
+    shield:'<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    key:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    chev:'<path d="M9 6l6 6-6 6"/>',
+    back:'<path d="M15 6l-6 6 6 6"/>',
+    phone:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'
+  };
+  var shield=svg(P.shield,22);
   var row=document.createElement('button');
   row.type='button'; row.className='sp-row'; row.innerHTML=shield+'<span>Security</span>';
   (lang.nextElementSibling||lang).after(row);
 
   var css=document.createElement('style');
-  css.textContent='.mfa{position:fixed;inset:0;z-index:2147483001;display:flex;overflow-y:auto;padding:20px;background:#000;color:#fff;text-align:center}'
-    +'.mfa[hidden]{display:none}.mfa>div{margin:auto;width:100%;max-width:340px;display:grid;gap:14px;justify-items:center}'
-    +'.mfa h3{font-size:20px}.mfa p{font-size:14px;line-height:1.5;opacity:.7}.mfa p.err{opacity:1;color:#ff6b6b}'
-    +'.mfa img{width:200px;height:200px;background:#fff;padding:10px;border-radius:12px}'
-    +'.mfa code{font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all}.mfa a{color:inherit;font-size:14px}'
+  css.textContent='.mfa{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;background:#000;color:#fff;text-align:left}'
+    +'.mfa[hidden]{display:none}'
+    +'.mfa button{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .15s ease,opacity .2s ease}'
+    +'.mfa button:active{transform:scale(.98)}'
+    +'.mfa-head{display:flex;align-items:center;gap:6px;flex:none;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid #1f1f1f}'
+    +'.mfa-head h2{margin:0;font-size:18px;font-weight:700}'
+    +'.mfa-bk{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}'
+    +'.mfa-body{flex:1;overflow-y:auto;box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:20px 18px calc(30px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;align-content:start}'
+    +'.mfa-body p{margin:0;font-size:14px;line-height:1.55}'
+    +'.mfa-note{opacity:.7}'
+    +'.mfa-h{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.5;margin:6px 2px -6px}'
+    +'.mfa-banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:#111;border:1px solid #262626}'
+    +'.mfa-banner.on{background:#0d2016;border-color:#17402a}'
+    +'.mfa-banner b{display:block;font-size:15px}.mfa-banner span{display:block;font-size:13px;opacity:.7;margin-top:2px;line-height:1.45}'
+    +'.mfa-banner.on svg{color:#4ade80}'
+    +'.mfa-card{border:1px solid #262626;border-radius:18px;background:#0c0c0c;overflow:hidden}'
+    +'.mfa-item{display:flex;align-items:flex-start;gap:14px;width:100%;box-sizing:border-box;padding:16px;border-top:1px solid #1d1d1d}'
+    +'.mfa-card>.mfa-item:first-child{border-top:0}'
+    +'.mfa-ic{width:42px;height:42px;border-radius:12px;background:#1a1a1a;display:grid;place-items:center;flex:none}'
+    +'.mfa-ic.add{background:none;border:1.5px dashed #555}'
+    +'.mfa-ic.red{color:#ff6b6b}'
+    +'.mfa-tx{flex:1;min-width:0}'
+    +'.mfa-tx b{display:block;font-size:16px;font-weight:600;word-break:break-word}'
+    +'.mfa-tx>span{display:block;font-size:13px;line-height:1.5;opacity:.65;margin-top:3px}'
+    +'.mfa-st{display:inline-block;font-style:normal;font-size:12px;font-weight:600;margin-top:9px;padding:3px 10px;border-radius:99px;background:#1c1c1c;color:#bbb}'
+    +'.mfa-st.on{background:#10301f;color:#4ade80}.mfa-st.warn{background:#33250b;color:#fbbf24}'
+    +'.mfa-chev{align-self:center;opacity:.4;flex:none}'
+    +'.mfa-del{align-self:center;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#ff6b6b;background:#1d1212}'
+    +'.mfa-list{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5;opacity:.8}'
+    +'.mfa-pri,.mfa-sec,.mfa-danger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:999px;font-size:16px;font-weight:600;text-align:center}'
+    +'.mfa-pri{background:#fff;color:#000}.mfa-pri:disabled{opacity:.55}'
+    +'.mfa-sec{border:1px solid #3a3a3a}'
+    +'.mfa-danger{background:#ff453a;color:#fff}.mfa-danger:disabled{opacity:.55}'
+    +'.mfa-in{width:100%;box-sizing:border-box;height:52px;padding:0 16px;border-radius:14px;border:1px solid #444;background:#111;color:#fff;font:inherit;font-size:16px;outline:none}'
+    +'.mfa-in.code{text-align:center;font-size:24px;letter-spacing:.3em}'
+    +'.mfa-in:focus{border-color:#4c8dff}.mfa-in.bad{border-color:#ff4d4f}'
+    +'.mfa p.err{color:#ff6b6b;min-height:0}'
+    +'.mfa-qr{display:grid;justify-items:center;gap:14px;padding:18px;border-radius:18px;background:#0c0c0c;border:1px solid #262626}'
+    +'.mfa-qr img{width:200px;height:200px;background:#fff;padding:10px;border-radius:12px;box-sizing:content-box}'
+    +'.mfa-qr a{color:#8ab4ff;font-size:14px}'
     +'.mfa-key{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%}'
-    +'.mfa .mfa-copy{padding:0;width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid #444;background:#111;color:#fff;cursor:pointer}'
+    +'.mfa-key code{font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all}'
+    +'.mfa .mfa-copy{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid #444;background:#111}'
     +'.mfa .mfa-copy.done{color:#4ade80;border-color:#4ade80}'
     +'.mfa-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}'
-    +'.mfa .mfa-codes code{padding:11px 4px;border:1px solid #333;border-radius:10px;background:#111;font-size:15px;letter-spacing:.08em;word-break:normal}'
-    +'.mfa input{width:100%;height:50px;border-radius:14px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em}'
-    +'.mfa input.bad{border-color:#ff4d4f}'
-    +'.mfa button{padding:14px}.mfa button.sub{background:none;color:#fff;border-color:#444}'
-    +'.mfa button.opt{display:flex;align-items:center;gap:14px;justify-content:flex-start;text-align:left;width:100%}'
-    +'.mfa button.opt svg{width:24px;height:24px;flex:none}'
+    +'.mfa-codes code{padding:12px 4px;text-align:center;border:1px solid #2e2e2e;border-radius:12px;background:#111;font-size:15px;letter-spacing:.08em}'
+    +'.mfa-big{display:grid;justify-items:center;gap:6px;padding:26px 16px;border-radius:18px;background:#0c0c0c;border:1px solid #262626;text-align:center}'
+    +'.mfa-big strong{font-size:44px;line-height:1}.mfa-big span{font-size:14px;opacity:.65}'
+    +'.mfa-done{display:grid;justify-items:center;gap:12px;padding:20px 0 4px;text-align:center}'
+    +'.mfa-done .mfa-ic{width:64px;height:64px;border-radius:50%;background:#10301f;color:#4ade80}'
+    +'.mfa-done h3{margin:0;font-size:20px}'
     /* code sheet on the login page */
     +'.mfs{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.62);opacity:0;transition:opacity .35s ease}'
     +'.mfs.show{opacity:1}'
@@ -58,13 +103,8 @@
   function client(){return window.GOYAME_CLIENT()}
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
-  function show(title,note){
-    box.innerHTML=''; var w=el('div'); w.append(el('h3',title),el('p',note)); box.appendChild(w); box.hidden=false; return w;
-  }
-  function btn(w,text,fn,cls){var b=el('button',text,cls);b.type='button';b.onclick=fn;w.appendChild(b);return b}
-  function opt(w,icon,text,fn){var b=el('button',null,'opt');b.type='button';b.innerHTML=icon+'<span>'+text+'</span>';b.onclick=fn;w.appendChild(b);return b}
+  function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
   function close(){box.hidden=true;box.innerHTML=''}
-  function fail(e){var w=show('Something went wrong',(e&&e.message)||'Please try again.');btn(w,'Close',close)}
   function codeErr(e){
     var m=String((e&&e.message)||'');
     if(/fetch|network|timeout/i.test(m))return 'Could not reach the server. Check your internet and try again.';
@@ -83,115 +123,221 @@
     if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(function(){return legacyCopy(t)});
     return legacyCopy(t);
   }
-  function codeForm(w,label,factorId,done){
-    var i=el('input'); i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000';
-    var msg=el('p'); w.append(i,msg);
-    function bad(t){i.classList.add('bad');msg.className='err';msg.textContent=t}
-    function clear(){i.classList.remove('bad');msg.className='';msg.textContent=''}
-    i.addEventListener('input',clear);
-    var b=btn(w,label,function(){
+  function fdate(s){
+    try{return new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}catch(e){return ''}
+  }
+
+  /* ---- page building blocks ---- */
+  function shell(title,back){
+    box.innerHTML=''; box.hidden=false;
+    var head=el('div',null,'mfa-head'), bk=el('button',null,'mfa-bk');
+    bk.type='button'; bk.setAttribute('aria-label','Back'); bk.innerHTML=svg(P.back,24); bk.onclick=back||close;
+    head.append(bk,el('h2',title));
+    var body=el('div',null,'mfa-body');
+    box.append(head,body);
+    return body;
+  }
+  function note(body,text){var p=el('p',text,'mfa-note');body.appendChild(p);return p}
+  function heading(body,text){body.appendChild(el('div',text,'mfa-h'))}
+  function card(body){var c=el('div',null,'mfa-card');body.appendChild(c);return c}
+  function item(c,ico,title,desc,chip,fn,extra){
+    var b=el(fn?'button':'div',null,'mfa-item');
+    if(fn){b.type='button';b.onclick=fn}
+    var t=el('div',null,'mfa-tx'); t.appendChild(el('b',title));
+    if(desc)t.appendChild(el('span',desc));
+    if(chip)t.appendChild(el('em',chip.text,'mfa-st'+(chip.cls?' '+chip.cls:'')));
+    b.append(ico,t);
+    if(extra)b.appendChild(extra);
+    else if(fn){var ch=el('span',null,'mfa-chev');ch.innerHTML=svg(P.chev,20);b.appendChild(ch)}
+    c.appendChild(b); return b;
+  }
+  function pri(body,text,fn,cls){var b=el('button',text,cls||'mfa-pri');b.type='button';b.onclick=fn;body.appendChild(b);return b}
+  function fail(e){
+    var body=shell('Something went wrong',function(){security()});
+    note(body,(e&&e.message)||'Please try again.');
+    pri(body,'Back',function(){security()},'mfa-sec');
+  }
+  function codeForm(body,label,factorId,done){
+    var i=el('input',null,'mfa-in code'); i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code');
+    var msg=el('p',null,'err'); body.append(i,msg);
+    function bad(t){i.classList.add('bad');msg.textContent=t}
+    function clear(){i.classList.remove('bad');msg.textContent=''}
+    i.addEventListener('input',function(){i.value=i.value.replace(/\D/g,'');clear()});
+    var b=pri(body,label,function(){
       if(!/^\d{6}$/.test(i.value.trim())){bad('Enter the 6-digit code.');return}
-      b.disabled=true; clear(); msg.textContent='Checking…';
+      b.disabled=true; clear(); msg.textContent='Checking…'; msg.style.color='#aaa';
       client().then(function(c){return c.auth.mfa.challengeAndVerify({factorId:factorId,code:i.value.trim()}).then(must).then(function(){return done(c)})})
-        .catch(function(e){b.disabled=false;bad(codeErr(e))});
+        .catch(function(e){b.disabled=false;msg.style.color='';bad(codeErr(e))});
     });
   }
   function factors(c){return c.auth.mfa.listFactors().then(must)}
-  function verifiedTotp(f){return (f.totp||[]).filter(function(x){return x.status==='verified'})[0]}
-
-  /* ===== Settings > Security: two options. Authenticator on top, Backup codes below. ===== */
-  function menu(){
-    var w=show('Security','Choose how to protect your account.');
-    opt(w,shield,'Authenticator app',authenticator);
-    opt(w,keyIcon,'Backup codes',backupCodes);
-    btn(w,'Back',close,'sub');
+  function load(c){
+    return factors(c).then(function(f){
+      var list=(f.totp||[]).filter(function(x){return x.status==='verified'});
+      if(!list.length)return {list:list,n:0};
+      return c.rpc('goyame_backup_status').then(function(r){return {list:list,n:r.error?0:(Number(r.data)||0)}});
+    });
   }
 
-  function authenticator(){
-    show('Authenticator app','Loading…');
-    client().then(function(c){
-      return factors(c).then(function(f){
-        var on=verifiedTotp(f);
-        if(on){
-          var w=show('Authenticator is on','To turn it off, enter the code from your app.');
-          codeForm(w,'Turn off',on.id,function(){return c.auth.mfa.unenroll({factorId:on.id}).then(must).then(function(){
-            var d=show('Authenticator is off','Two-step sign-in has been removed.');btn(d,'Done',menu)})});
-          btn(w,'Back',menu,'sub'); return;
-        }
-        var s=show('Authenticator app','Protect your account with a 6-digit code from Google Authenticator or a similar app.');
-        btn(s,'Set up',function(){enroll(c)}); btn(s,'Back',menu,'sub');
-      });
+  /* ===== Settings > Security (main page) ===== */
+  function security(){
+    var body=shell('Security',close);
+    note(body,'Loading…');
+    client().then(function(c){return load(c)}).then(function(s){
+      var on=s.list.length>0;
+      body.innerHTML='';
+      var bn=el('div',null,'mfa-banner'+(on?' on':''));
+      var bt=el('div'); bt.append(el('b',on?'Two-step sign-in is on':'Two-step sign-in is off'),
+        el('span',on?'When you sign in, we also ask for a code from your phone.':'Right now your account is protected only by your Google or GitHub sign-in.'));
+      bn.append(icon('',P.shield,28),bt); body.appendChild(bn);
+      note(body,'Two-step sign-in adds a second check. Even if someone gets into your Google or GitHub account, they still cannot open your chats without the code from your phone.');
+      heading(body,'Ways to protect your account');
+      var c=card(body);
+      item(c,icon('mfa-ic',P.phone),'Authenticator app','Use a code from an app like Google Authenticator or Microsoft Authenticator. The code changes every 30 seconds.',
+        on?{text:s.list.length+(s.list.length===1?' app':' apps')+' set up',cls:'on'}:{text:'Off'},authPage);
+      item(c,icon('mfa-ic',P.key),'Backup codes','Single-use codes for when you lose your phone or cannot open your app.',
+        !on?{text:'Needs an authenticator app'}:s.n>0?{text:s.n+(s.n===1?' code':' codes')+' left',cls:s.n<=2?'warn':'on'}:{text:'Not created yet',cls:'warn'},backupPage);
+      heading(body,'Tips');
+      var ul=el('ul',null,'mfa-list');
+      ['Create your backup codes and keep them somewhere safe, like a note on paper.','Add more than one authenticator, so you can still sign in if you lose a phone.','Never share a code with anyone. We will never ask for it.'].forEach(function(t){ul.appendChild(el('li',t))});
+      body.appendChild(ul);
     }).catch(fail);
   }
-  function enroll(c){
-    show('Authenticator app','Loading…');
-    factors(c).then(function(f){
-      var old=(f.all||[]).filter(function(x){return x.factor_type==='totp'&&x.status!=='verified'});
-      return Promise.all(old.map(function(x){return c.auth.mfa.unenroll({factorId:x.id}).then(must)}));
-    }).then(function(){return c.auth.mfa.enroll({factorType:'totp',friendlyName:'xI '+Date.now()})}).then(must).then(function(d){
-      var w=show('Add to your app','Scan the QR code. On this phone, tap the link or copy the key into the app.');
-      var img=el('img'), qr=d.totp.qr_code; img.alt='QR code';
-      img.src=qr.indexOf('data:')===0?qr:'data:image/svg+xml;utf-8,'+encodeURIComponent(qr);
-      var a=el('a','Open in authenticator app'); a.href=d.totp.uri;
-      /* key + copy button on its right */
-      var key=el('div',null,'mfa-key'), kc=el('code',d.totp.secret), cb=el('button',null,'mfa-copy');
-      cb.type='button'; cb.setAttribute('aria-label','Copy key'); cb.innerHTML=copyIcon;
-      cb.onclick=function(){
-        copyText(d.totp.secret).then(function(){
-          cb.innerHTML=checkIcon; cb.classList.add('done');
-          setTimeout(function(){cb.innerHTML=copyIcon;cb.classList.remove('done')},1600);
-        }).catch(function(){});
-      };
-      key.append(kc,cb);
-      w.append(img,a,key);
-      codeForm(w,'Turn on',d.id,function(){
-        var ok=show('Authenticator is on','Next, create your backup codes in case you lose your phone.');
-        btn(ok,'Create backup codes',backupCodes); btn(ok,'Done',menu,'sub');
+
+  /* ===== Authenticator apps: list, add (+), delete ===== */
+  function authPage(){
+    var body=shell('Authenticator app',security);
+    note(body,'Loading…');
+    client().then(function(c){return load(c).then(function(s){
+      body.innerHTML='';
+      note(body,'An authenticator app makes a new 6-digit code every 30 seconds. You enter it when you sign in. You can add several apps or phones.');
+      heading(body,s.list.length?'Your authenticator apps ('+s.list.length+')':'Your authenticator apps');
+      var cd=card(body);
+      if(!s.list.length)item(cd,icon('mfa-ic',P.phone),'No authenticator app yet','Add one to turn on two-step sign-in.');
+      s.list.forEach(function(f){
+        var del=el('button',null,'mfa-del'); del.type='button'; del.setAttribute('aria-label','Delete'); del.innerHTML=svg(P.trash,20);
+        del.onclick=function(){removePage(f,s.list.length===1)};
+        item(cd,icon('mfa-ic',P.phone),f.friendly_name||'Authenticator app','Added '+fdate(f.created_at),{text:'Active',cls:'on'},null,del);
       });
-      btn(w,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});menu()},'sub');
-    }).catch(fail);
+      var add=item(cd,icon('mfa-ic add',P.plus),'Add authenticator app','Set up another phone or app.',null,function(){addPage(c,s.list)});
+      add.setAttribute('aria-label','Add authenticator app');
+    })}).catch(fail);
+  }
+
+  function addPage(c,list){
+    var body=shell('Add authenticator app',authPage);
+    note(body,'Step 1. Install an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator or Authy.');
+    note(body,'Step 2. Give this app a name, so you can tell your devices apart later.');
+    var i=el('input',null,'mfa-in'); i.type='text'; i.maxLength=30; i.placeholder='Example: My phone'; i.setAttribute('aria-label','Name');
+    var msg=el('p',null,'err'); body.append(i,msg);
+    i.addEventListener('input',function(){i.classList.remove('bad');msg.textContent=''});
+    var b=pri(body,'Continue',function(){
+      var name=i.value.trim()||('Authenticator '+(list.length+1));
+      if(list.some(function(x){return (x.friendly_name||'').toLowerCase()===name.toLowerCase()})){
+        i.classList.add('bad');msg.textContent='You already have an app with this name.';return;
+      }
+      b.disabled=true;
+      factors(c).then(function(f){
+        var old=(f.all||[]).filter(function(x){return x.factor_type==='totp'&&x.status!=='verified'});
+        return Promise.all(old.map(function(x){return c.auth.mfa.unenroll({factorId:x.id}).then(must)}));
+      }).then(function(){return c.auth.mfa.enroll({factorType:'totp',friendlyName:name})}).then(must).then(function(d){
+        scanPage(c,d,list.length===0);
+      }).catch(function(e){b.disabled=false;msg.textContent=(e&&e.message)||'Something went wrong.'});
+    });
+    pri(body,'Cancel',authPage,'mfa-sec');
+  }
+
+  function scanPage(c,d,first){
+    var body=shell('Add authenticator app',function(){c.auth.mfa.unenroll({factorId:d.id});authPage()});
+    note(body,'Step 3. In your app, add a new account and scan this QR code.');
+    var q=el('div',null,'mfa-qr');
+    var img=el('img'), qr=d.totp.qr_code; img.alt='QR code';
+    img.src=qr.indexOf('data:')===0?qr:'data:image/svg+xml;utf-8,'+encodeURIComponent(qr);
+    var a=el('a','On this phone? Open in your authenticator app'); a.href=d.totp.uri;
+    var key=el('div',null,'mfa-key'), kc=el('code',d.totp.secret), cb=el('button',null,'mfa-copy');
+    cb.type='button'; cb.setAttribute('aria-label','Copy key'); cb.innerHTML=svg(P.copy,18);
+    cb.onclick=function(){
+      copyText(d.totp.secret).then(function(){
+        cb.innerHTML=svg(P.check,18); cb.classList.add('done');
+        setTimeout(function(){cb.innerHTML=svg(P.copy,18);cb.classList.remove('done')},1600);
+      }).catch(function(){});
+    };
+    key.append(kc,cb);
+    q.append(img,a,el('p','Cannot scan? Type this key into your app instead:','mfa-note'),key);
+    body.appendChild(q);
+    note(body,'Step 4. Type the 6-digit code your app shows.');
+    codeForm(body,'Verify and add',d.id,function(){addedPage(c,first)});
+    pri(body,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});authPage()},'mfa-sec');
+  }
+
+  function addedPage(c,first){
+    var body=shell('Authenticator added',security);
+    var dn=el('div',null,'mfa-done'); dn.append(icon('mfa-ic',P.check,32),el('h3','Authenticator added'),
+      el('p',first?'Two-step sign-in is now on. Next, create your backup codes in case you lose your phone.':'This app can now be used to sign in.','mfa-note'));
+    body.appendChild(dn);
+    if(first)pri(body,'Create backup codes',function(){codesPage(c)});
+    pri(body,first?'Maybe later':'Done',security,first?'mfa-sec':'mfa-pri');
+  }
+
+  function removePage(f,last){
+    var body=shell('Delete authenticator',authPage);
+    var cd=card(body);
+    item(cd,icon('mfa-ic red',P.trash),f.friendly_name||'Authenticator app','Added '+fdate(f.created_at));
+    note(body,last
+      ?'This is your only authenticator app. If you delete it, two-step sign-in will be turned off, and your backup codes will stop working.'
+      :'This app will no longer work for signing in. Your other apps will keep working.');
+    var b=pri(body,'Delete',function(){
+      b.disabled=true;
+      client().then(function(c){return c.auth.mfa.unenroll({factorId:f.id}).then(must)}).then(function(){last?security():authPage()})
+        .catch(function(e){b.disabled=false;fail(e)});
+    },'mfa-danger');
+    pri(body,'Cancel',authPage,'mfa-sec');
   }
 
   /* ===== Backup codes ===== */
-  function backupCodes(){
-    show('Backup codes','Loading…');
-    client().then(function(c){
-      return factors(c).then(function(f){
-        if(!verifiedTotp(f)){
-          var w=show('Backup codes','Turn on the authenticator app first. Backup codes work together with it.');
-          btn(w,'Set up authenticator',authenticator); btn(w,'Back',menu,'sub'); return;
-        }
-        return c.rpc('goyame_backup_status').then(must).then(function(n){
-          n=Number(n)||0;
-          var w=show('Backup codes',n>0
-            ?n+' unused backup code'+(n===1?'':'s')+' left. Each code works once.'
-            :'You have no backup codes yet. Create them and keep them somewhere safe.');
-          btn(w,n>0?'Create new codes':'Create codes',function(){makeCodes(c)});
-          btn(w,'Back',menu,'sub');
-        });
-      });
-    }).catch(fail);
+  function backupPage(){
+    var body=shell('Backup codes',security);
+    note(body,'Loading…');
+    client().then(function(c){return load(c).then(function(s){
+      body.innerHTML='';
+      if(!s.list.length){
+        note(body,'Backup codes work together with an authenticator app. Set up an authenticator app first, then come back here.');
+        pri(body,'Set up authenticator app',authPage);
+        return;
+      }
+      note(body,'If you lose your phone or cannot open your authenticator app, you can sign in with a backup code instead.');
+      var big=el('div',null,'mfa-big');
+      big.append(el('strong',String(s.n)),el('span',s.n===1?'backup code left':(s.n>0?'backup codes left':'No backup codes yet')));
+      body.appendChild(big);
+      if(s.n>0&&s.n<=2)note(body,'You are running low. Make new codes soon.');
+      heading(body,'How it works');
+      var ul=el('ul',null,'mfa-list');
+      ['Each code works only once.','Use one on the sign-in screen where it asks for your code, and tap "Use a backup code".','Signing in with a backup code turns your authenticator app off, so you need to set it up again.','Making new codes cancels all the old ones.'].forEach(function(t){ul.appendChild(el('li',t))});
+      body.appendChild(ul);
+      pri(body,s.n>0?'Make new codes':'Create backup codes',function(){codesPage(c)});
+    })}).catch(fail);
   }
-  function makeCodes(c){
-    show('Backup codes','Creating…');
+  function codesPage(c){
+    var body=shell('Backup codes',security);
+    note(body,'Creating…');
     c.rpc('goyame_backup_generate').then(must).then(function(list){
       list=list||[];
-      var w=show('Save your codes','Write them down or copy them now. They are shown only once. Each code works once, and new codes cancel the old ones.');
+      body.innerHTML='';
+      note(body,'Save these codes now. They are shown only once. Write them down or copy them, and keep them somewhere safe. Any older codes no longer work.');
       var g=el('div',null,'mfa-codes');
       list.forEach(function(x){g.appendChild(el('code',x))});
-      w.appendChild(g);
-      var cp=btn(w,'Copy all',function(){
+      body.appendChild(g);
+      var cp=pri(body,'Copy all codes',function(){
         copyText(list.join('\n')).then(function(){
           cp.textContent='Copied';
-          setTimeout(function(){cp.textContent='Copy all'},1600);
+          setTimeout(function(){cp.textContent='Copy all codes'},1600);
         }).catch(function(){});
-      });
-      btn(w,'Done',menu,'sub');
+      },'mfa-sec');
+      pri(body,'Done',security);
     }).catch(fail);
   }
 
-  function open(){menu()}
-  row.addEventListener('click',function(e){e.stopPropagation();open()});
+  row.addEventListener('click',function(e){e.stopPropagation();security()});
 
   /* ===== Ask for the code on the login page (half-height sheet rising from the bottom) =====
      index.html hides the whole app while signed in until body gets the class "mfa-ok".
