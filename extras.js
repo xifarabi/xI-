@@ -18,3 +18,6 @@
     }).catch(function(){busy=false});
   },1000);
 })();
+
+/* Security (authenticator app) lives in mfa.js */
+(function(){var s=document.createElement('script');s.src='/mfa.js';document.body.appendChild(s)})();
