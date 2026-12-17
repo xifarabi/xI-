@@ -1,4 +1,4 @@
-/* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) */
+/* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) + backup codes */
 (function(){
   var lang=document.getElementById('langWrap');
   if(!lang)return;
@@ -21,6 +21,9 @@
     +'.mfa input{width:100%;height:50px;border-radius:14px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em}'
     +'.mfa input.bad{border-color:#ff4d4f}'
     +'.mfa button{padding:14px}.mfa button.sub{background:none;color:#fff;border-color:#444}'
+    /* backup codes grid */
+    +'.mfa .mfa-codes{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;width:100%;box-sizing:border-box;padding:16px 12px;border:1px solid #444;border-radius:14px;background:#111}'
+    +'.mfa .mfa-codes code{font-size:15px;letter-spacing:.06em;word-break:normal}'
     /* code sheet on the login page */
     +'body.mfa-hold .page,body.mfa-hold header,body.mfa-hold .sp-tab,body.mfa-hold .sr-tab{visibility:hidden!important}'
     +'.mfs{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.62);opacity:0;transition:opacity .35s ease}'
@@ -35,12 +38,14 @@
     +'.mfs p{margin:0;font-size:14px;line-height:1.5;opacity:.7}'
     +'.mfs p.mfs-msg{min-height:20px;opacity:1;color:#ff6b6b}'
     +'.mfs input{width:100%;max-width:340px;height:54px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1px solid #444;background:#111;color:#fff;text-align:center;font-size:22px;letter-spacing:.3em;outline:none}'
+    +'.mfs input.bk{font-size:18px;letter-spacing:.12em;text-transform:uppercase}'
     +'.mfs input:focus{border-color:#4c8dff}'
     +'.mfs input.bad{border-color:#ff4d4f}'
     +'.mfs button{appearance:none;-webkit-appearance:none;margin:0;font:inherit;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .15s ease,opacity .2s ease}'
     +'.mfs button:active{transform:scale(.97)}'
     +'.mfs .mfs-btn{width:100%;max-width:340px;height:52px;border-radius:999px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}'
     +'.mfs .mfs-btn:disabled{opacity:.6;cursor:default}'
+    +'.mfs .mfs-alt{background:none;border:0;color:#4c8dff;font-size:15px;padding:6px 14px}'
     +'.mfs .mfs-out{background:none;border:0;color:#8a8a8a;font-size:15px;padding:8px 14px}';
   document.head.appendChild(css);
   var box=document.createElement('div');
@@ -62,6 +67,24 @@
     if(/fetch|network|timeout/i.test(m))return 'Could not reach the server. Check your internet and try again.';
     if(/too many|rate/i.test(m))return 'Too many tries. Wait a moment and try again.';
     return 'Wrong code. Please try again.';
+  }
+  function backupErr(e){
+    var m=String((e&&e.message)||'');
+    if(/fetch|network|timeout|failed to send/i.test(m))return 'Could not reach the server. Check your internet and try again.';
+    return m||'Wrong backup code. Please try again.';
+  }
+  /* Calls the "mfa-backup" Edge Function (see supabase/README.md). Turns server errors into readable messages. */
+  function backupApi(c,body){
+    return c.functions.invoke('mfa-backup',{body:body}).then(function(r){
+      if(r.error){
+        var ctx=r.error.context;
+        if(ctx&&typeof ctx.json==='function'){
+          return ctx.json().then(function(j){throw new Error((j&&(j.error||j.message))||'Request failed. Please try again.')},function(){throw r.error});
+        }
+        throw r.error;
+      }
+      return r.data;
+    });
   }
   function legacyCopy(t){
     return new Promise(function(res,rej){
@@ -90,6 +113,36 @@
   }
   function factors(c){return c.auth.mfa.listFactors().then(must)}
 
+  /* ===== Backup codes (Security screen) ===== */
+  function backupCodes(c){
+    show('Backup codes','Loading…');
+    backupApi(c,{action:'status'}).then(function(s){
+      var n=(s&&s.remaining)||0;
+      var w=show('Backup codes',n
+        ? 'You have '+n+' unused backup code'+(n===1?'':'s')+'. Making new codes replaces the old ones.'
+        : 'Make 10 one-time codes. If you lose your phone, one code lets you sign in. Using it turns off the authenticator.');
+      btn(w,n?'Make new codes':'Make codes',function(){makeCodes(c)});
+      btn(w,'Back',open,'sub');
+    }).catch(fail);
+  }
+  function makeCodes(c){
+    show('Backup codes','Making your codes…');
+    backupApi(c,{action:'generate'}).then(function(r){
+      var list=(r&&r.codes)||[];
+      var w=show('Save your codes','Each code works one time. Save them somewhere safe now. You will not see them again.');
+      var g=el('div',null,'mfa-codes');
+      list.forEach(function(x){g.appendChild(el('code',x))});
+      w.appendChild(g);
+      var cp=btn(w,'Copy all codes',function(){
+        copyText(list.join('\n')).then(function(){
+          cp.textContent='Copied';
+          setTimeout(function(){cp.textContent='Copy all codes'},1600);
+        }).catch(function(){});
+      });
+      btn(w,'Done',close,'sub');
+    }).catch(fail);
+  }
+
   function open(){
     show('Security','Loading…');
     client().then(function(c){
@@ -99,6 +152,7 @@
           var w=show('Authenticator is on','To turn it off, enter the code from your app.');
           codeForm(w,'Turn off',on.id,function(){return c.auth.mfa.unenroll({factorId:on.id}).then(must).then(function(){
             var d=show('Authenticator is off','Two-step sign-in has been removed.');btn(d,'Done',close)})});
+          btn(w,'Backup codes',function(){backupCodes(c)},'sub');
           btn(w,'Back',close,'sub'); return;
         }
         var s=show('Authenticator app','Protect your account with a 6-digit code from Google Authenticator or a similar app.');
@@ -127,7 +181,11 @@
       };
       key.append(kc,cb);
       w.append(img,a,key);
-      codeForm(w,'Turn on',d.id,function(){var ok=show('Authenticator is on','You will be asked for a code when you sign in.');btn(ok,'Done',close)});
+      codeForm(w,'Turn on',d.id,function(c2){
+        var ok=show('Authenticator is on','You will be asked for a code when you sign in. Next, make backup codes in case you lose your phone.');
+        btn(ok,'Make backup codes',function(){makeCodes(c2)});
+        btn(ok,'Done',close,'sub');
+      });
       btn(w,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});close()},'sub');
     }).catch(fail);
   }
@@ -160,27 +218,67 @@
     var wrap=el('div',null,'mfs'), sh=el('div',null,'mfs-sheet'), ic=el('div',null,'mfs-ic');
     sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','Enter your code');
     ic.innerHTML=shield;
+    var mode='totp';
+    var title=el('h3','Enter your code'), note=el('p','Open your authenticator app and type the 6-digit code.');
     var i=el('input'); i.type='text'; i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code');
     var msg=el('p',null,'mfs-msg'); msg.setAttribute('role','alert');
     var b=el('button','Verify','mfs-btn'); b.type='button';
+    var alt=el('button','Use a backup code','mfs-alt'); alt.type='button';
     var out=el('button','Log Out','mfs-out'); out.type='button';
-    sh.append(el('i',null,'mfs-grab'),ic,el('h3','Enter your code'),el('p','Open your authenticator app and type the 6-digit code.'),i,msg,b,out);
+    sh.append(el('i',null,'mfs-grab'),ic,title,note,i,msg,b,alt,out);
     wrap.appendChild(sh);
     wrap.addEventListener('click',function(e){e.stopPropagation()});
 
+    function label(){return mode==='backup'?'Use code':'Verify'}
     function bad(t){i.classList.add('bad');i.setAttribute('aria-invalid','true');msg.textContent=t}
     function clear(){i.classList.remove('bad');i.removeAttribute('aria-invalid');msg.textContent=''}
-    i.addEventListener('input',function(){i.value=i.value.replace(/\D/g,'');clear()});
+    function setMode(m){
+      mode=m; clear(); i.value='';
+      if(m==='backup'){
+        title.textContent='Enter a backup code';
+        note.textContent='Type one of your saved backup codes. Using it turns off the authenticator. You can set it up again in Security.';
+        i.inputMode='text'; i.autocomplete='off'; i.maxLength=11; i.placeholder='XXXXX-XXXXX'; i.classList.add('bk'); i.setAttribute('aria-label','Backup code');
+        alt.textContent='Use authenticator code';
+      }else{
+        title.textContent='Enter your code';
+        note.textContent='Open your authenticator app and type the 6-digit code.';
+        i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.classList.remove('bk'); i.setAttribute('aria-label','6-digit code');
+        alt.textContent='Use a backup code';
+      }
+      b.textContent=label();
+      try{i.focus()}catch(e){}
+    }
+    alt.addEventListener('click',function(){setMode(mode==='backup'?'totp':'backup')});
+
+    i.addEventListener('input',function(){
+      i.value=mode==='backup'?i.value.toUpperCase().replace(/[^A-Z0-9-]/g,''):i.value.replace(/\D/g,'');
+      clear();
+    });
     function submit(){
       if(b.disabled)return;
       var v=i.value.trim();
+      if(mode==='backup'){
+        if(v.replace(/[^A-Za-z0-9]/g,'').length!==10){bad('Enter the full backup code.');return}
+        b.disabled=true; b.textContent='Checking…'; clear();
+        backupApi(c,{action:'use',code:v}).then(function(){
+          b.textContent='Done';
+          /* refresh so the app sees that the authenticator is now off */
+          return c.auth.refreshSession().catch(function(){});
+        }).then(function(){
+          setTimeout(function(){location.reload()},250);
+        }).catch(function(e){
+          b.disabled=false; b.textContent=label();
+          bad(backupErr(e)); i.select();
+        });
+        return;
+      }
       if(!/^\d{6}$/.test(v)){bad('Enter the 6-digit code.');return}
       b.disabled=true; b.textContent='Checking…'; clear();
       c.auth.mfa.challengeAndVerify({factorId:factorId,code:v}).then(must).then(function(){
         b.textContent='Verified';
         setTimeout(function(){location.reload()},250);
       }).catch(function(e){
-        b.disabled=false; b.textContent='Verify';
+        b.disabled=false; b.textContent=label();
         bad(codeErr(e)); i.select();
       });
     }
