@@ -2,6 +2,7 @@
    - The English texts live in texts.js. Only those texts are ever sent to the translation API.
      Chat messages, names and anything a person types are never sent.
    - The API key goes in config.js (TRANSLATE_API_KEY). With no key, the site simply stays in English.
+   - Which languages exist is decided by the LANGS list at the top of app.js (it shares the ids as window.GX_LANGS).
    - Translations are saved in the browser, so each text is translated only once per language. */
 (function () {
   'use strict';
@@ -13,7 +14,7 @@
   var CUSTOM = String(CFG.TRANSLATE_API_URL || '').trim();
   var API = CUSTOM || 'https://translation.googleapis.com/language/translate/v2';
   var ENABLED = !!(KEY || CUSTOM);
-  var LANGS = { bn: 1, hi: 1, es: 1, fr: 1 };
+  function known(l) { return (window.GX_LANGS || []).indexOf(l) > -1; }
 
   /* ---- the list of site texts (English) ---- */
   var exact = {}, templates = [];
@@ -181,7 +182,7 @@
 
   function readLang() {
     var l = String(document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
-    lang = LANGS[l] ? l : 'en';
+    lang = known(l) ? l : 'en';
     if (lang !== 'en' && !ENABLED && !warned) {
       warned = true;
       try { console.info('Translation is off: set TRANSLATE_API_KEY in config.js to turn it on.'); } catch (e) {}

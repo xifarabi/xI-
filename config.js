@@ -1,5 +1,17 @@
 /* Site settings (safe to be public: this is the Supabase publishable key, never put a secret key here). */
 window.GX_CONFIG = {
   SB_URL: 'https://vgqeystxgtllkyqcnper.supabase.co',
-  SB_KEY: 'sb_publishable_VBSHCNzOk9eBW1sSlNgHTA_1maHSou3'
+  SB_KEY: 'sb_publishable_VBSHCNzOk9eBW1sSlNgHTA_1maHSou3',
+
+  /* ---- Translation (used by translate.js) ----
+     The site is English only for now. To turn translation on later:
+       1. Put your Translation API key below (Google Cloud Translation API v2), or
+          put the address of your own server / Edge Function in TRANSLATE_API_URL
+          (it must accept the same request and give the same reply as Google v2).
+       2. Add the languages you want to the LANGS list at the top of app.js.
+     A key placed here is visible to everyone who opens the site, so in Google Cloud limit it to
+     your website address (HTTP referrer) and to the Cloud Translation API only.
+     Leave both empty and the site simply stays in English. */
+  TRANSLATE_API_KEY: '',
+  TRANSLATE_API_URL: ''
 };
