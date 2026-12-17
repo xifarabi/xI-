@@ -1,0 +1,15 @@
+html.gx-light{filter:invert(1) hue-rotate(180deg);background:#000;min-height:100%}
+/* GitHub button and Google logo keep their own colours */
+html.gx-light :is(#githubBtn,#googleBtn svg){filter:invert(1) hue-rotate(180deg)}
+/* photos and videos keep their real colours */
+html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
+.gx-th{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.45)}
+.gx-th[hidden]{display:none}
+.gx-th>div{display:flex;gap:12px;width:min(100%,320px);padding:14px;border-radius:22px;background:#111;border:1px solid #333;animation:gxDrop .35s var(--ease)}
+.gx-th button{flex:1;display:grid;justify-items:center;gap:8px;padding:10px 0;font-size:13px;border-radius:14px;background:none;border:1px solid #333;color:#fff;font:inherit;cursor:pointer}
+.gx-th button[aria-pressed="true"]{border:2px solid #fff}
+.gx-th svg{width:20px;height:20px}
+.gx-th i{box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:2px solid #777;font:normal 700 13px/18px sans-serif;color:transparent;text-align:center}
+.gx-th [aria-pressed="true"] i{background:#fff;border-color:#fff;color:#000}
+@keyframes gxDrop{from{opacity:0;transform:translateY(24px)}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
