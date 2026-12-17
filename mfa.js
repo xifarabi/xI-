@@ -28,7 +28,8 @@
     +'.mfa-head{display:flex;align-items:center;gap:6px;flex:none;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid #1f1f1f}'
     +'.mfa-head h2{margin:0;font-size:18px;font-weight:700}'
     +'.mfa-bk{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}'
-    +'.mfa-body{flex:1;overflow-y:auto;box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:20px 18px calc(30px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;align-content:start}'
+    /* grid-auto-rows:max-content: every row keeps its full height. Without it the grid squeezed the card (overflow:hidden) and cut the second option in half. */
+    +'.mfa-body{flex:1;overflow-y:auto;box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:20px 18px calc(30px + env(safe-area-inset-bottom,0px));display:grid;grid-auto-rows:max-content;gap:16px;align-content:start}'
     +'.mfa-body p{margin:0;font-size:14px;line-height:1.55}'
     +'.mfa-note{opacity:.7}'
     +'.mfa-h{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.5;margin:6px 2px -6px}'
@@ -36,7 +37,7 @@
     +'.mfa-banner.on{background:#0d2016;border-color:#17402a}'
     +'.mfa-banner b{display:block;font-size:15px}.mfa-banner span{display:block;font-size:13px;opacity:.7;margin-top:2px;line-height:1.45}'
     +'.mfa-banner.on svg{color:#4ade80}'
-    +'.mfa-card{border:1px solid #262626;border-radius:18px;background:#0c0c0c;overflow:hidden}'
+    +'.mfa-card{border:1px solid #262626;border-radius:18px;background:#0c0c0c;overflow:hidden;min-height:min-content}'
     /* .mfa .mfa-item: must beat the site-wide "button" rule (round pill shape, hidden overflow) that was cutting the icons in half */
     +'.mfa .mfa-item{display:flex;align-items:flex-start;gap:14px;width:100%;box-sizing:border-box;padding:16px;border-top:1px solid #1d1d1d;border-radius:0;overflow:visible}'
     +'.mfa-card>.mfa-item:first-child{border-top:0}'
