@@ -12,7 +12,6 @@
     trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     chev:'<path d="M9 6l6 6-6 6"/>',
     back:'<path d="M15 6l-6 6 6 6"/>',
-    phone:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
     check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'
   };
@@ -38,9 +37,11 @@
     +'.mfa-banner b{display:block;font-size:15px}.mfa-banner span{display:block;font-size:13px;opacity:.7;margin-top:2px;line-height:1.45}'
     +'.mfa-banner.on svg{color:#4ade80}'
     +'.mfa-card{border:1px solid #262626;border-radius:18px;background:#0c0c0c;overflow:hidden}'
-    +'.mfa-item{display:flex;align-items:flex-start;gap:14px;width:100%;box-sizing:border-box;padding:16px;border-top:1px solid #1d1d1d}'
+    /* .mfa .mfa-item: must beat the site-wide "button" rule (round pill shape, hidden overflow) that was cutting the icons in half */
+    +'.mfa .mfa-item{display:flex;align-items:flex-start;gap:14px;width:100%;box-sizing:border-box;padding:16px;border-top:1px solid #1d1d1d;border-radius:0;overflow:visible}'
     +'.mfa-card>.mfa-item:first-child{border-top:0}'
-    +'.mfa-ic{width:42px;height:42px;border-radius:12px;background:#1a1a1a;display:grid;place-items:center;flex:none}'
+    +'.mfa-ic{width:42px;height:42px;border-radius:12px;background:#1a1a1a;display:grid;place-items:center;flex:none;overflow:visible}'
+    +'.mfa-ic svg{display:block;flex:none;overflow:visible}'
     +'.mfa-ic.add{background:none;border:1.5px dashed #555}'
     +'.mfa-ic.red{color:#ff6b6b}'
     +'.mfa-tx{flex:1;min-width:0}'
@@ -104,6 +105,17 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
+  /* Authenticator app icon (drawn like the Google Authenticator logo: a ring in Google's four colours with a white centre dot) */
+  function gaIcon(cls,size){
+    var s=el('span',null,cls), z=size||26;
+    s.innerHTML='<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke-width="3.4" aria-label="Authenticator app" role="img">'
+      +'<circle cx="12" cy="12" r="8" stroke="#4285F4" stroke-dasharray="12.57 37.7" transform="rotate(-90 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#EA4335" stroke-dasharray="12.57 37.7" transform="rotate(0 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#FBBC05" stroke-dasharray="12.57 37.7" transform="rotate(90 12 12)"/>'
+      +'<circle cx="12" cy="12" r="8" stroke="#34A853" stroke-dasharray="12.57 37.7" transform="rotate(180 12 12)"/>'
+      +'<circle cx="12" cy="12" r="2.4" fill="#fff" stroke="none"/></svg>';
+    return s;
+  }
   function close(){box.hidden=true;box.innerHTML=''}
   function codeErr(e){
     var m=String((e&&e.message)||'');
@@ -193,7 +205,7 @@
       note(body,'Two-step sign-in adds a second check. Even if someone gets into your Google or GitHub account, they still cannot open your chats without the code from your phone.');
       heading(body,'Ways to protect your account');
       var c=card(body);
-      item(c,icon('mfa-ic',P.phone),'Authenticator app','Use a code from an app like Google Authenticator or Microsoft Authenticator. The code changes every 30 seconds.',
+      item(c,gaIcon('mfa-ic'),'Authenticator app','Use a code from an app like Google Authenticator or Microsoft Authenticator. The code changes every 30 seconds.',
         on?{text:s.list.length+(s.list.length===1?' app':' apps')+' set up',cls:'on'}:{text:'Off'},authPage);
       item(c,icon('mfa-ic',P.key),'Backup codes','Single-use codes for when you lose your phone or cannot open your app.',
         !on?{text:'Needs an authenticator app'}:s.n>0?{text:s.n+(s.n===1?' code':' codes')+' left',cls:s.n<=2?'warn':'on'}:{text:'Not created yet',cls:'warn'},backupPage);
@@ -213,11 +225,11 @@
       note(body,'An authenticator app makes a new 6-digit code every 30 seconds. You enter it when you sign in. You can add several apps or phones.');
       heading(body,s.list.length?'Your authenticator apps ('+s.list.length+')':'Your authenticator apps');
       var cd=card(body);
-      if(!s.list.length)item(cd,icon('mfa-ic',P.phone),'No authenticator app yet','Add one to turn on two-step sign-in.');
+      if(!s.list.length)item(cd,gaIcon('mfa-ic'),'No authenticator app yet','Add one to turn on two-step sign-in.');
       s.list.forEach(function(f){
         var del=el('button',null,'mfa-del'); del.type='button'; del.setAttribute('aria-label','Delete'); del.innerHTML=svg(P.trash,20);
         del.onclick=function(){removePage(f,s.list.length===1)};
-        item(cd,icon('mfa-ic',P.phone),f.friendly_name||'Authenticator app','Added '+fdate(f.created_at),{text:'Active',cls:'on'},null,del);
+        item(cd,gaIcon('mfa-ic'),f.friendly_name||'Authenticator app','Added '+fdate(f.created_at),{text:'Active',cls:'on'},null,del);
       });
       var add=item(cd,icon('mfa-ic add',P.plus),'Add authenticator app','Set up another phone or app.',null,function(){addPage(c,s.list)});
       add.setAttribute('aria-label','Add authenticator app');
