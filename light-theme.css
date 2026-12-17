@@ -13,3 +13,12 @@ html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1)
 .gx-th [aria-pressed="true"] i{background:#fff;border-color:#fff;color:#000}
 @keyframes gxDrop{from{opacity:0;transform:translateY(24px)}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* Voice message (both themes): small photo half outside the bottom-right corner, bigger waveform */
+.ch-msg.voice{min-width:min(290px,100%);padding:10px 12px 20px;margin-bottom:13px}
+.vc-ava{right:8px;bottom:-13px;width:26px;height:26px}
+.vc-ava .av{width:26px;height:26px;border:2px solid #000}
+.ch-msg.voice time{right:38px;bottom:20px;line-height:14px}
+.vc-line{height:52px}
+.vc-track{height:44px}
+.vc-dur{line-height:14px}
