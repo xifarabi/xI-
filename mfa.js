@@ -1,10 +1,12 @@
 /* Security: two-step sign-in with an authenticator app (Supabase TOTP MFA) */
 (function(){
+  if(window.__mfaLoaded)return;
+  window.__mfaLoaded=true;
   var lang=document.getElementById('langWrap');
   if(!lang)return;
-  var shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-  var copyIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.100 0-2-.9-2-2V4c0-1.100.9-2 2-2h10c1.100 0 2 .9 2 2"/></svg>';
-  var checkIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+  var shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+  var copyIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+  var checkIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var row=document.createElement('button');
   row.type='button'; row.className='sp-row'; row.innerHTML=shield+'<span>Security</span>';
   (lang.nextElementSibling||lang).after(row);
@@ -22,7 +24,6 @@
     +'.mfa input.bad{border-color:#ff4d4f}'
     +'.mfa button{padding:14px}.mfa button.sub{background:none;color:#fff;border-color:#444}'
     /* code sheet on the login page */
-    +'body.mfa-hold .page,body.mfa-hold header,body.mfa-hold .sp-tab,body.mfa-hold .sr-tab{visibility:hidden!important}'
     +'.mfs{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.62);opacity:0;transition:opacity .35s ease}'
     +'.mfs.show{opacity:1}'
     +'.mfs-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:480px;min-height:50vh;min-height:50dvh;max-height:92vh;max-height:92dvh;overflow-y:auto;box-sizing:border-box;'
@@ -134,16 +135,29 @@
   row.addEventListener('click',function(e){e.stopPropagation();open()});
 
   /* ===== Ask for the code on the login page (half-height sheet rising from the bottom) =====
-     Home is never shown before the code is right. */
+     index.html hides the whole app while signed in until body gets the class "mfa-ok".
+     That class is added only after we know no code is needed, or the code was right.
+     If the check keeps failing, the app is NOT shown: the person is sent back to login. */
   var passed=false, checking=false, sheetOpen=false, tries=0, sheet=null;
   function inApp(){return document.body.classList.contains('in-app')}
-  function release(){document.body.classList.remove('mfa-hold')}
+  function ok(){if(!document.body.classList.contains('mfa-ok'))document.body.classList.add('mfa-ok')}
+  function lock(){if(document.body.classList.contains('mfa-ok'))document.body.classList.remove('mfa-ok')}
 
+  /* No network needed: level and verified factor come from the saved session */
   function needCode(){
     return client().then(function(c){
       return c.auth.mfa.getAuthenticatorAssuranceLevel().then(must).then(function(l){
         if(l.nextLevel!=='aal2'||l.currentLevel==='aal2')return null;
-        return factors(c).then(function(f){var t=(f.totp||[])[0];return t?{c:c,id:t.id}:null});
+        return c.auth.getSession().then(must).then(function(d){
+          var u=d&&d.session&&d.session.user;
+          var t=((u&&u.factors)||[]).filter(function(x){return x.factor_type==='totp'&&x.status==='verified'})[0];
+          if(t)return {c:c,id:t.id};
+          return factors(c).then(function(f){
+            var t2=(f.totp||[])[0];
+            if(!t2)throw new Error('no factor');
+            return {c:c,id:t2.id};
+          });
+        });
       });
     });
   }
@@ -201,26 +215,31 @@
   function askCode(c,factorId){
     sheetOpen=true;
     if(window.__showPage)window.__showPage('login');   /* stay on the login page, never open home */
-    release();
     sheet=buildSheet(c,factorId);
   }
 
   function watch(){
     if(!inApp()){
-      if(!sheetOpen){passed=false;release()}
+      if(!sheetOpen){passed=false;tries=0;lock()}
       return;
     }
-    if(passed||checking||sheetOpen||!window.GOYAME_CLIENT)return;
+    if(passed){ok();return}
+    if(checking||sheetOpen||!window.GOYAME_CLIENT)return;
     checking=true;
-    if(!tries)document.body.classList.add('mfa-hold');   /* keep home hidden while we check */
     needCode().then(function(n){
       checking=false; tries=0;
-      if(!inApp()){release();return}
-      if(!n){passed=true;release();return}
+      if(!inApp())return;
+      if(!n){passed=true;ok();return}
       askCode(n.c,n.id);
     }).catch(function(){
-      checking=false; tries++; release();
-      setTimeout(watch,tries<3?1500:4000);
+      checking=false; tries++;
+      if(tries>=4){
+        /* could not confirm: do not show the app, go back to login */
+        tries=0; passed=false;
+        if(window.logout)window.logout();
+        return;
+      }
+      setTimeout(watch,800);
     });
   }
   new MutationObserver(watch).observe(document.body,{attributes:true,attributeFilter:['class']});
