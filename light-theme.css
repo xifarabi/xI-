@@ -3,6 +3,11 @@ html.gx-light{filter:invert(1) hue-rotate(180deg);background:#000;min-height:100
 html.gx-light :is(#githubBtn,#googleBtn svg){filter:invert(1) hue-rotate(180deg)}
 /* photos and videos keep their real colours */
 html.gx-light :is(img,video,iframe,[style*="background-image"]){filter:invert(1) hue-rotate(180deg)}
+/* coloured parts keep their real colours too */
+html.gx-light :is(.st-on,.pv-seen.st-on,.sp-out,.sw-in:checked+.sw,.sr-dot,.flag,.toast.confirm,.toast-icon .tb,.soc:not(.soc-email):not(.soc-website)){filter:invert(1) hue-rotate(180deg)}
+html.gx-light .sr-dot{border-color:#fff}
+/* delete button text: this value turns into red after the page is inverted */
+html.gx-light .cd-btn.danger{color:#ff8b8b}
 .gx-th{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.45)}
 .gx-th[hidden]{display:none}
 .gx-th>div{display:flex;gap:12px;width:min(100%,320px);padding:14px;border-radius:22px;background:#111;border:1px solid #333;animation:gxDrop .35s var(--ease)}
