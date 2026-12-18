@@ -21,9 +21,103 @@
 
 /* Security (authenticator app) lives in mfa.js, loaded from index.html */
 
+/* ONE loading style for the whole site: the page behind gets blurred, and the chasing dots run on top
+   (the loader itself is the last block of this file). Anything can ask for it with
+       window.gxBusy('some-key', true [, delayMs])   and later   window.gxBusy('some-key', false)
+   It stays on while at least one key is on. It is turned on by:
+     - every "Please Wait" box (signing in, saving, uploading): the small bottom box is hidden, the loader shows instead
+     - a slow connection (the "Slow connection" pill)
+     - any request that waits long on the server: saving, deleting, editing, uploads, two-step (MFA) steps
+   While it shows, taps do not reach the page, so nobody rushes. Every key lets go by itself after 25 seconds. */
+(function(){
+  var body=document.body, keys={}, timers={}, caps={};
+  function $(id){return document.getElementById(id)}
+  function any(){for(var k in keys)if(keys[k])return true;return false}
+  function sync(){
+    var on=any();
+    if(on!==body.classList.contains('gx-busy'))body.classList.toggle('gx-busy',on);
+  }
+  function release(key){clearTimeout(timers[key]);clearTimeout(caps[key]);delete keys[key];sync()}
+  window.gxBusy=function(key,on,delay){
+    clearTimeout(timers[key]);
+    if(!on){release(key);return}
+    function go(){
+      keys[key]=1; sync();
+      clearTimeout(caps[key]);
+      caps[key]=setTimeout(function(){release(key)},25000);
+    }
+    if(delay>0)timers[key]=setTimeout(go,delay); else go();
+  };
+  window.addEventListener('pageshow',function(e){if(e&&e.persisted)Object.keys(keys).forEach(release)});
+
+  var st=document.createElement('style');
+  st.textContent=
+    /* a "Please Wait" box is replaced by the loader */
+    '#toast:has(#toastIcon.load){visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:none!important}'
+    /* messages (errors, saved, slow connection) stay above the loader */
+    +'.toast,#netPill{z-index:2147483006!important}'
+    /* the old small spinner in the connection pill is gone; the loader replaces it */
+    +'#netPill i{display:none!important}'
+    /* while the loader is only a wait (not the first start), the site background and name stay visible, just blurred */
+    +'html.mfl-on body.gx-busy:not(.in-app) header,html.mfl-on body.gx-busy:not(.in-app) footer,html.mfl-on body.gx-busy:not(.in-app) #galaxyBg{visibility:visible!important}';
+  document.head.appendChild(st);
+
+  /* 1) "Please Wait" boxes (kind "load") */
+  var tt=$('toast'), ti=$('toastIcon'), wasIn=body.classList.contains('in-app');
+  function toastSync(){
+    if(!tt||!ti)return;
+    var isLoad=ti.classList.contains('load');
+    if(isLoad&&tt.classList.contains('show'))window.gxBusy('toast',true);
+    else if(!isLoad)window.gxBusy('toast',false);
+  }
+  if(tt&&ti){
+    var tmo=new MutationObserver(toastSync);
+    tmo.observe(ti,{attributes:true,attributeFilter:['class']});
+    tmo.observe(tt,{attributes:true,attributeFilter:['class']});
+  }
+  /* signing in finished without another message: the home page opened */
+  new MutationObserver(function(){
+    var now=body.classList.contains('in-app');
+    if(now&&!wasIn&&keys.toast)release('toast');
+    wasIn=now;
+  }).observe(body,{attributes:true,attributeFilter:['class']});
+
+  /* 2) slow connection */
+  var pill=$('netPill');
+  function netSync(){
+    if(!pill)return;
+    window.gxBusy('net',!pill.classList.contains('hidden')&&/slow/i.test(pill.textContent||''));
+  }
+  if(pill)new MutationObserver(netSync).observe(pill,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true});
+
+  /* 3) requests that wait long on the server (only things the person just asked for; background refreshes never block) */
+  var SB=(window.GX_CONFIG&&window.GX_CONFIG.SB_URL)||'';
+  var FG_RPC={goyame_backup_status:1,goyame_backup_generate:1,goyame_backup_use:1,goyame_socials_set:1,goyame_chat_clear:1,goyame_msg_edit:1,goyame_msg_delete:1,goyame_msg_hide:1};
+  function isFg(url,method){
+    if(!SB||url.indexOf(SB)!==0)return false;
+    var p=url.slice(SB.length), m=p.match(/^\/rest\/v1\/rpc\/(\w+)/);
+    if(m)return !!FG_RPC[m[1]];
+    if(/^\/storage\/v1\/object\//.test(p))return method!=='GET'&&!/\/sign\//.test(p);
+    if(/^\/auth\/v1\/factors/.test(p))return true;
+    if(/^\/auth\/v1\/user/.test(p))return method!=='GET'||!!document.querySelector('.mfa:not([hidden])');
+    return false;
+  }
+  var nativeFetch=window.fetch, seq=0;
+  if(nativeFetch){
+    window.fetch=function(input,init){
+      var url=String((input&&input.url)||input||''), method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+      var key=null;
+      try{if(isFg(url,method)){key='f'+(++seq);window.gxBusy(key,true,1200)}}catch(e){key=null}
+      function done(){if(key)window.gxBusy(key,false)}
+      return nativeFetch.apply(this,arguments).then(function(r){done();return r},function(e){done();throw e});
+    };
+  }
+})();
+
 /* Loading box that rises from the bottom ("Please Wait"): the same chasing-dots ring as the sign-in
    loading screen (5 white dots, one after another, slow-fast-slow round a circle), instead of the old
-   3 coloured bubbles. The box itself is made in app.js; this only restyles its icon. */
+   3 coloured bubbles. The box itself is made in app.js; this only restyles its icon.
+   (Since every "Please Wait" now uses the full loader above, this icon is only a fallback.) */
 (function(){
   var st=document.createElement('style');
   st.textContent='.toast-icon.load{width:40px;height:40px;background:none}'
@@ -141,16 +235,18 @@
   onChange(); restore(); track();
 })();
 
-/* Sign-in loader (Windows-style ring: dots chase each other round a circle).
-   There is no black page any more: the loader is a see-through layer that only BLURS whatever is behind it
-   (the page you are on), with the chasing dots on top. Where nothing is shown yet (the app stays hidden until
-   the two-step check is done), the blur simply looks dark. It runs from page start while a saved sign-in is
-   being resumed, through the two-step (MFA) check, until the code box is shown or the page is ready. */
+/* THE loader (Windows-style ring: dots chase each other round a circle).
+   No black page: it is a see-through layer that only BLURS whatever is behind it (the page you are on),
+   with the chasing dots on top. It shows
+     - from page start while a saved sign-in is being resumed, through the two-step (MFA) check,
+       until the code box is shown or the page is ready
+     - any time something asks for it with window.gxBusy (see the block near the top of this file)
+   Where nothing is shown yet (the app stays hidden until the two-step check is done), the blur simply looks dark. */
 (function(){
   var root=document.documentElement, body=document.body;
   var N=5, STEP=0.15, PERIOD=2.1, TRAVEL=0.8, RAD=18;
   var st=document.createElement('style');
-  st.textContent='.mfl{position:fixed;inset:0;z-index:2147483000;display:none;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
+  st.textContent='.mfl{position:fixed;inset:0;z-index:2147483005;display:none;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
     +'html.mfl-on .mfl{display:block}'
     +'.mfl i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;opacity:0;will-change:transform,opacity}';
   document.head.appendChild(st);
@@ -170,6 +266,7 @@
     }catch(e){return false}
   }
   function loading(){
+    if(body.classList.contains('gx-busy'))return true;         /* something asked for it (Please Wait, slow connection, slow server) */
     if(document.querySelector('.mfs'))return false;            /* code box is up */
     var c=body.classList;
     if(c.contains('in-app'))return !c.contains('mfa-ok')||!!window.__gxRestoring;   /* signed in: wait for the MFA check, and for the saved page to open */
