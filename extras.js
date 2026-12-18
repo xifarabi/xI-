@@ -21,6 +21,29 @@
 
 /* Security (authenticator app) lives in mfa.js, loaded from index.html */
 
+/* Loading box that rises from the bottom ("Please Wait"): the same chasing-dots ring as the sign-in
+   loading screen (5 white dots, one after another, slow-fast-slow round a circle), instead of the old
+   3 coloured bubbles. The box itself is made in app.js; this only restyles its icon. */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='.toast-icon.load{width:40px;height:40px;background:none}'
+    +'.toast-icon .tb{position:relative;display:block;width:40px;height:40px}'
+    +'.toast-icon .tb i,.toast-icon .tb::before,.toast-icon .tb::after{content:"";position:absolute;left:50%;top:50%;display:block;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff;box-shadow:none;opacity:0;transform:translateY(-14px);'
+    +'animation:tbRot 2.1s cubic-bezier(.65,0,.35,1) infinite,tbFade 2.1s linear infinite;will-change:rotate,opacity}'
+    +'.toast-icon .tb i:nth-child(1){background:#fff;box-shadow:none;animation-delay:0s,0s}'
+    +'.toast-icon .tb i:nth-child(2){background:#fff;box-shadow:none;animation-delay:.15s,.15s}'
+    +'.toast-icon .tb i:nth-child(3){background:#fff;box-shadow:none;animation-delay:.3s,.3s}'
+    +'.toast-icon .tb::before{animation-delay:.45s,.45s}'
+    +'.toast-icon .tb::after{animation-delay:.6s,.6s}'
+    +'@keyframes tbRot{0%{rotate:0deg}80%,100%{rotate:360deg}}'
+    +'@keyframes tbFade{0%{opacity:0}8%{opacity:1}72%{opacity:1}80%,100%{opacity:0}}'
+    +'@media (prefers-reduced-motion:reduce){'
+    +'.toast-icon .tb i,.toast-icon .tb::before,.toast-icon .tb::after{animation:none;opacity:1}'
+    +'.toast-icon .tb i:nth-child(1){rotate:0deg}.toast-icon .tb i:nth-child(2){rotate:72deg}.toast-icon .tb i:nth-child(3){rotate:144deg}'
+    +'.toast-icon .tb::before{rotate:216deg}.toast-icon .tb::after{rotate:288deg}}';
+  document.head.appendChild(st);
+})();
+
 /* Sign-in loader (Windows-style ring: dots chase each other round a circle).
    It covers the whole screen, with no site name, from page start while a saved sign-in is being
    resumed, through the two-step (MFA) check, until either the code box is shown or the home page is ready. */
