@@ -584,7 +584,29 @@
       setTimeout(watch,800);
     });
   }
+
+  /* Early check: the code question is asked from the saved session on its own, at the same time as
+     the normal sign-in check (access, owner, blocked) runs. So the person goes straight to the code box
+     and does not wait on the loading screen first. Both checks are separate requests and do not disturb each other. */
+  function hasSaved(){
+    try{
+      if(/[?#&](code|access_token)=/.test(location.search+location.hash))return true;
+      return Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)});
+    }catch(e){return false}
+  }
+  function early(){
+    if(inApp()||sheetOpen||checking||!hasSaved()||!window.GOYAME_CLIENT)return;
+    checking=true;
+    needCode().then(function(n){
+      checking=false;
+      if(n&&!sheetOpen&&!inApp())askCode(n.c,n.ids);
+    }).catch(function(){checking=false});
+  }
+  /* if the normal check finds the sign-in invalid (blocked, removed, signed out), the code box goes away */
+  client().then(function(c){c.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')closeSheet()})}).catch(function(){});
+
   new MutationObserver(watch).observe(document.body,{attributes:true,attributeFilter:['class']});
   window.addEventListener('galaxy:logout',closeSheet);
+  early();
   watch();
 })();
