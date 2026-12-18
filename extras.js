@@ -44,6 +44,103 @@
   document.head.appendChild(st);
 })();
 
+/* Refresh keeps you where you were.
+   The page you are on (Home, Search, Profile, or an open chat) is remembered for this tab. After a refresh,
+   once the sign-in and the two-step check are done, that page is opened again. The loading screen stays
+   until it is open, so Home does not flash first. Logging out forgets it. */
+(function(){
+  var KEY='gx_view', body=document.body, root=document.documentElement;
+  function $(id){return document.getElementById(id)}
+  function savedSession(){
+    try{return Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)})}catch(e){return false}
+  }
+  function read(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){return null}}
+  function write(v){try{if(v)sessionStorage.setItem(KEY,JSON.stringify(v));else sessionStorage.removeItem(KEY)}catch(e){}}
+
+  var want=savedSession()?read():null;
+  if(!savedSession())write(null);
+  if(want&&want.v!=='chat'&&want.v!=='profile'&&want.v!=='search')want=null;
+  var restoring=!!want, started=false, done=!want;
+  window.__gxRestoring=restoring;
+
+  var st=document.createElement('style');
+  st.textContent='html.gx-rest .ch-page,html.gx-rest .pf-page{transition:none!important}';
+  document.head.appendChild(st);
+  if(want&&(want.v==='chat'||want.v==='profile'))root.classList.add('gx-rest');
+
+  function ready(){var c=body.classList;return c.contains('in-app')&&c.contains('mfa-ok')}
+  function current(){
+    var c=body.classList;
+    if(c.contains('ch-open')){
+      var no=(($('chNo')||{}).textContent||'').match(/^\d+/);
+      return no?{v:'chat',no:no[0]}:{v:'home'};
+    }
+    if(c.contains('pf-open'))return {v:'profile'};
+    if(c.contains('on-search'))return {v:'search'};
+    return {v:'home'};
+  }
+  function track(){
+    if(window.__gxRestoring||!ready())return;
+    write(current());
+  }
+  function finish(){
+    if(done)return;
+    done=true; restoring=false; window.__gxRestoring=false; want=null;
+    root.classList.remove('gx-rest');
+    body.classList.add('gx-ready');   /* lets the loading screen update itself */
+    track();
+  }
+
+  function viaSearch(no,cb){
+    var inp=$('suIn'), tab=$('srTab');
+    if(!inp||!tab){cb(false);return}
+    tab.click(); inp.value=no; inp.dispatchEvent(new Event('input',{bubbles:true}));
+    var n=0;
+    (function look(){
+      var card=document.querySelector('#suRes .su-card[role="button"]');
+      if(card){card.click();cb(true);return}
+      if(++n<30){setTimeout(look,200);return}
+      cb(false);
+    })();
+  }
+  function openChatBy(no,cb){
+    no=String(no||'').replace(/\D/g,'');
+    if(!no){cb(false);return}
+    var tries=0;
+    (function look(){
+      var row=document.querySelector('#hm .su-row[data-no="'+no+'"]');
+      if(row){row.click();cb(true);return}
+      if(++tries<25){setTimeout(look,200);return}
+      viaSearch(no,cb);
+    })();
+  }
+  function restore(){
+    if(started||done||!want||!ready())return;
+    started=true;
+    setTimeout(finish,12000);   /* safety: never keep the loading screen forever */
+    try{
+      if(want.v==='search'){var t=$('srTab');if(t)t.click();finish()}
+      else if(want.v==='profile'){var p=$('spProfile');if(p)p.click();finish()}
+      else if(want.v==='chat')openChatBy(want.no,function(){finish()});
+      else finish();
+    }catch(e){finish()}
+  }
+  function onChange(){
+    var c=body.classList;
+    if(!c.contains('in-app')){
+      /* back on the login page (signed out, or the saved sign-in was not valid): forget the old page */
+      var lg=$('login');
+      if(!done&&lg&&!lg.classList.contains('hidden')&&!document.querySelector('.mfs')){want=null;finish()}
+      if(!savedSession())write(null);
+    }
+  }
+  var mo=new MutationObserver(function(){onChange();restore();track()});
+  mo.observe(body,{attributes:true,attributeFilter:['class']});
+  var lg0=$('login');
+  if(lg0)new MutationObserver(function(){onChange()}).observe(lg0,{attributes:true,attributeFilter:['class']});
+  onChange(); restore(); track();
+})();
+
 /* Sign-in loader (Windows-style ring: dots chase each other round a circle).
    It covers the whole screen, with no site name, from page start while a saved sign-in is being
    resumed, through the two-step (MFA) check, until either the code box is shown or the home page is ready. */
@@ -73,7 +170,7 @@
   function loading(){
     if(document.querySelector('.mfs'))return false;            /* code box is up */
     var c=body.classList;
-    if(c.contains('in-app'))return !c.contains('mfa-ok');      /* signed in: wait for the MFA check */
+    if(c.contains('in-app'))return !c.contains('mfa-ok')||!!window.__gxRestoring;   /* signed in: wait for the MFA check, and for the saved page to open */
     var login=document.getElementById('login');
     if(login&&!login.classList.contains('hidden'))return false; /* login page is showing */
     return saved();                                             /* resuming a saved sign-in */
