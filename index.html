@@ -29,8 +29,9 @@ body.in-app:not(.mfa-ok) .page,
 body.in-app:not(.mfa-ok) header,
 body.in-app:not(.mfa-ok) .sp-tab,
 body.in-app:not(.mfa-ok) .sr-tab{visibility:hidden!important}
-/* While the sign-in loader shows (class set below, then managed by extras.js), nothing of the site is visible: no name, header or footer */
-html.mfl-on header,html.mfl-on footer,html.mfl-on .page,html.mfl-on .sp-tab,html.mfl-on .sr-tab,html.mfl-on #galaxyBg{visibility:hidden!important}
+/* While the sign-in loader shows, the site name (header, footer, background) stays hidden until the app is open.
+   The page itself is NOT hidden: the loader (extras.js) only blurs whatever is behind it. */
+html.mfl-on body:not(.in-app) header,html.mfl-on body:not(.in-app) footer,html.mfl-on body:not(.in-app) #galaxyBg{visibility:hidden!important}
 /* Behind the code box the login page stays blank (no site name) */
 body:has(.mfs) #login,body:has(.mfs) #galaxyBg,body:has(.mfs) header{visibility:hidden!important}
 </style>
