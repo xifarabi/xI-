@@ -110,6 +110,9 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
+  /* The site-wide loader (blur + chasing dots, from extras.js) while a page of this section loads.
+     It only appears if the wait takes more than a moment, so quick pages do not flash. */
+  function pageBusy(on){if(window.gxBusy)window.gxBusy('mfa-page',on,on?250:0)}
   /* Stop the browser / keyboard from offering saved phone numbers, names or SMS codes in our boxes.
      (An authenticator code is not an SMS code, so "one-time-code" is not used.) */
   function noFill(i,name){
@@ -248,7 +251,7 @@
   /* ===== Settings > Security (main page) ===== */
   function security(){
     var body=shell('Security',close);
-    note(body,'Loading…');
+    pageBusy(true);
     client().then(function(c){return load(c)}).then(function(s){
       var on=s.list.length>0;
       body.innerHTML='';
@@ -267,13 +270,13 @@
       var ul=el('ul',null,'mfa-list');
       ['Create your backup codes and keep them somewhere safe, like a note on paper.','Add more than one authenticator, so you can still sign in if you lose a phone.','Never share a code with anyone. We will never ask for it.'].forEach(function(t){ul.appendChild(el('li',t))});
       body.appendChild(ul);
-    }).catch(fail);
+    }).catch(fail).then(function(){pageBusy(false)});
   }
 
   /* ===== Authenticator apps: list, add (+), delete ===== */
   function authPage(){
     var body=shell('Authenticator app',security);
-    note(body,'Loading…');
+    pageBusy(true);
     client().then(function(c){return load(c).then(function(s){
       body.innerHTML='';
       note(body,'An authenticator app makes a new 6-digit code every 30 seconds. You enter it when you sign in. You can add several apps or phones.');
@@ -287,7 +290,7 @@
       });
       var add=item(cd,icon('mfa-ic add',P.plus),'Add authenticator app','Set up another phone or app.',null,function(){addPage(c,s.list)});
       add.setAttribute('aria-label','Add authenticator app');
-    })}).catch(fail);
+    })}).catch(fail).then(function(){pageBusy(false)});
   }
 
   function addPage(c,list){
@@ -374,7 +377,7 @@
   /* ===== Backup codes ===== */
   function backupPage(){
     var body=shell('Backup codes',security);
-    note(body,'Loading…');
+    pageBusy(true);
     client().then(function(c){return load(c).then(function(s){
       body.innerHTML='';
       if(!s.list.length){
@@ -392,11 +395,11 @@
       ['Each code works only once.','Use one on the sign-in screen where it asks for your code, and tap "Use a backup code".','Signing in with a backup code turns your authenticator app off, so you need to set it up again.','Making new codes cancels all the old ones.'].forEach(function(t){ul.appendChild(el('li',t))});
       body.appendChild(ul);
       pri(body,s.n>0?'Make new codes':'Create backup codes',function(){codesPage(c)});
-    })}).catch(fail);
+    })}).catch(fail).then(function(){pageBusy(false)});
   }
   function codesPage(c){
     var body=shell('Backup codes',security);
-    note(body,'Creating…');
+    pageBusy(true);
     c.rpc('goyame_backup_generate').then(must).then(function(list){
       list=list||[];
       body.innerHTML='';
@@ -411,7 +414,7 @@
         }).catch(function(){});
       },'mfa-sec');
       pri(body,'Done',security);
-    }).catch(fail);
+    }).catch(fail).then(function(){pageBusy(false)});
   }
 
   row.addEventListener('click',function(e){e.stopPropagation();security()});
