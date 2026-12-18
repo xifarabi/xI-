@@ -56,11 +56,14 @@
     '.toast,#netPill{z-index:2147483006!important}'
     /* the old small spinner in the connection pill is gone; the loader replaces it */
     +'#netPill i{display:none!important}'
-    /* While the loader runs before the app is open (sign-in check, two-step check), the login screen shows
-       behind it and gets blurred, instead of a black page. The home and search pages stay out of the way. */
-    +'html.mfl-on body:not(.mfa-ok) #login{display:flex!important;visibility:visible!important}'
-    +'html.mfl-on body:not(.mfa-ok) header,html.mfl-on body:not(.mfa-ok) footer{visibility:visible!important}'
-    +'html.mfl-on body:not(.mfa-ok) #success,html.mfl-on body:not(.mfa-ok) #search{display:none!important}';
+    /* Before the app is open (sign-in check, two-step check) the login screen shows behind the loader and is blurred,
+       instead of a black page. The same goes while the code box is open: the code box sits on that same blurred
+       background. The home and search pages stay out of the way until the two-step check is passed. */
+    +'html.mfl-on body:not(.mfa-ok) #login,body:has(.mfs):not(.mfa-ok) #login{display:flex!important;visibility:visible!important}'
+    +'html.mfl-on body:not(.mfa-ok) header,html.mfl-on body:not(.mfa-ok) footer,body:has(.mfs):not(.mfa-ok) header,body:has(.mfs):not(.mfa-ok) footer{visibility:visible!important}'
+    +'html.mfl-on body:not(.mfa-ok) #success,html.mfl-on body:not(.mfa-ok) #search,body:has(.mfs):not(.mfa-ok) #success,body:has(.mfs):not(.mfa-ok) #search{display:none!important}'
+    /* the code box background = the same blur as the loader (no dark plain page). It appears at once, so there is no sharp flash between the two. */
+    +'.mfs{background:rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;opacity:1!important;transition:none!important}';
   document.head.appendChild(st);
 
   /* 1) slow connection */
@@ -220,6 +223,7 @@
    It shows
      - from page start while a saved sign-in is being resumed (after Google / GitHub), through the two-step (MFA)
        check, until the code box is shown or the page is ready. The login screen is shown (blurred) behind it.
+       When the code box opens, it takes over the same blurred background (see the style block near the top).
      - any time something asks for it with window.gxBusy (slow connection, slow server request) */
 (function(){
   var root=document.documentElement, body=document.body;
@@ -246,7 +250,7 @@
   }
   function loading(){
     if(body.classList.contains('gx-busy'))return true;         /* slow connection or slow server request */
-    if(document.querySelector('.mfs'))return false;            /* code box is up */
+    if(document.querySelector('.mfs'))return false;            /* code box is up (it has the same blurred background) */
     var c=body.classList;
     if(c.contains('in-app'))return !c.contains('mfa-ok')||!!window.__gxRestoring;   /* signed in: wait for the MFA check, and for the saved page to open */
     var login=document.getElementById('login');
