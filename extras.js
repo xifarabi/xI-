@@ -142,13 +142,15 @@
 })();
 
 /* Sign-in loader (Windows-style ring: dots chase each other round a circle).
-   It covers the whole screen, with no site name, from page start while a saved sign-in is being
-   resumed, through the two-step (MFA) check, until either the code box is shown or the home page is ready. */
+   There is no black page any more: the loader is a see-through layer that only BLURS whatever is behind it
+   (the page you are on), with the chasing dots on top. Where nothing is shown yet (the app stays hidden until
+   the two-step check is done), the blur simply looks dark. It runs from page start while a saved sign-in is
+   being resumed, through the two-step (MFA) check, until the code box is shown or the page is ready. */
 (function(){
   var root=document.documentElement, body=document.body;
   var N=5, STEP=0.15, PERIOD=2.1, TRAVEL=0.8, RAD=18;
   var st=document.createElement('style');
-  st.textContent='.mfl{position:fixed;inset:0;z-index:2147483000;display:none;background:#000}'
+  st.textContent='.mfl{position:fixed;inset:0;z-index:2147483000;display:none;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
     +'html.mfl-on .mfl{display:block}'
     +'.mfl i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;opacity:0;will-change:transform,opacity}';
   document.head.appendChild(st);
