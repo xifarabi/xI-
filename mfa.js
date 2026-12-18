@@ -96,7 +96,10 @@
     +'.mfs button:active{transform:scale(.97)}'
     +'.mfs .mfs-btn{width:100%;max-width:340px;height:52px;border-radius:999px;border:0;background:#fff;color:#000;font-size:16px;font-weight:600}'
     +'.mfs .mfs-btn:disabled{opacity:.6;cursor:default}'
-    +'.mfs .mfs-out{background:none;border:0;color:#8a8a8a;font-size:15px;padding:8px 14px}';
+    +'.mfs .mfs-out{background:none;border:0;color:#8a8a8a;font-size:15px;padding:8px 14px}'
+    /* Cancel: top right of the code sheet. It closes the sheet and logs out. */
+    +'.mfs .mfs-cancel{position:absolute;top:12px;right:10px;z-index:2;width:auto;min-width:0;height:auto;min-height:0;margin:0;background:none;border:0;border-radius:12px;color:#fff;font-size:16px;font-weight:600;padding:10px 14px;opacity:.9}'
+    +'.mfs .mfs-cancel:disabled{opacity:.5;cursor:default}';
   document.head.appendChild(css);
   var box=document.createElement('div');
   box.className='mfa'; box.hidden=true;
@@ -107,6 +110,17 @@
   function must(r){if(r.error)throw r.error;return r.data}
   function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   function icon(cls,path,size){var s=el('span',null,cls);s.innerHTML=svg(path,size||22);return s}
+  /* Stop the browser / keyboard from offering saved phone numbers, names or SMS codes in our boxes.
+     (An authenticator code is not an SMS code, so "one-time-code" is not used.) */
+  function noFill(i,name){
+    i.autocomplete='off';
+    i.name=name+'-'+Math.random().toString(36).slice(2,8);
+    i.autocapitalize='off'; i.spellcheck=false;
+    i.setAttribute('autocorrect','off');
+    i.setAttribute('data-lpignore','true');
+    i.setAttribute('data-1p-ignore','true');
+    i.setAttribute('data-form-type','other');
+  }
   /* Google Authenticator logo (the real six-arm mark, full colour): six rounded arms from the centre
      plus the dark-blue triangle. Plain paths only, so it renders completely in every browser. */
   function gaIcon(cls,size){
@@ -129,6 +143,38 @@
     if(/fetch|network|timeout/i.test(m))return 'Could not reach the server. Check your internet and try again.';
     if(/too many|rate/i.test(m))return 'Too many tries. Wait a moment and try again.';
     return 'Wrong code. Please try again.';
+  }
+  function addErr(e){
+    var m=String((e&&e.message)||'')+' '+String((e&&e.code)||'');
+    if(/fetch|network|timeout/i.test(m))return 'Could not reach the server. Check your internet and try again.';
+    if(/too many|rate|over_request/i.test(m))return 'Too many tries. Wait a moment and try again.';
+    return 'Could not start the setup. Please try again.';
+  }
+  /* The QR picture: encode it properly so no part of the image gets cut off */
+  function qrSrc(qr){
+    qr=String(qr||'');
+    var m=qr.match(/^data:image\/svg\+xml;(?:charset=)?utf-8,([\s\S]*)$/i);
+    if(m&&m[1].charAt(0)==='<')return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m[1]);
+    if(qr.indexOf('data:')===0)return qr;
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr);
+  }
+  /* Try the code against every verified authenticator app, so a code from any of your apps works */
+  function verifyAny(c,ids,code){
+    var k=0, lastErr=null;
+    function next(){
+      if(k>=ids.length)return Promise.reject(lastErr||new Error('wrong'));
+      var id=ids[k++];
+      return c.auth.mfa.challengeAndVerify({factorId:id,code:code}).then(must).catch(function(e){
+        lastErr=e;
+        var m=String((e&&e.message)||''), st=e&&e.status;
+        if(st===422||st===404||/invalid totp|verification failed|not found/i.test(m))return next();
+        throw e;
+      });
+    }
+    return next();
+  }
+  function dropFactor(c,id){
+    try{c.auth.mfa.unenroll({factorId:id}).then(function(){},function(){})}catch(e){}
   }
   function legacyCopy(t){
     return new Promise(function(res,rej){
@@ -177,7 +223,7 @@
     pri(body,'Back',function(){security()},'mfa-sec');
   }
   function codeForm(body,label,factorId,done){
-    var i=el('input',null,'mfa-in code'); i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code');
+    var i=el('input',null,'mfa-in code'); i.type='text'; i.inputMode='numeric'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code'); noFill(i,'otp-add');
     var msg=el('p',null,'err'); body.append(i,msg);
     function bad(t){i.classList.add('bad');msg.textContent=t}
     function clear(){i.classList.remove('bad');msg.textContent=''}
@@ -188,6 +234,7 @@
       client().then(function(c){return c.auth.mfa.challengeAndVerify({factorId:factorId,code:i.value.trim()}).then(must).then(function(){return done(c)})})
         .catch(function(e){b.disabled=false;msg.style.color='';bad(codeErr(e))});
     });
+    i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!b.disabled)b.click()}});
   }
   function factors(c){return c.auth.mfa.listFactors().then(must)}
   function load(c){
@@ -246,32 +293,43 @@
   function addPage(c,list){
     var body=shell('Add authenticator app',authPage);
     note(body,'Step 1. Install an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator or Authy.');
-    note(body,'Step 2. Give this app a name, so you can tell your devices apart later.');
-    var i=el('input',null,'mfa-in'); i.type='text'; i.maxLength=30; i.placeholder='Example: My phone'; i.setAttribute('aria-label','Name');
+    note(body,'Step 2. Give this app a name, so you can tell your devices apart later. You can leave it empty.');
+    /* No "phone" or "name" wording in this box: it made the browser offer saved phone numbers */
+    var i=el('input',null,'mfa-in'); i.type='text'; i.maxLength=30; i.placeholder='Example: Galaxy app'; i.setAttribute('aria-label','App label'); noFill(i,'app-label');
     var msg=el('p',null,'err'); body.append(i,msg);
     i.addEventListener('input',function(){i.classList.remove('bad');msg.textContent=''});
+    function used(n){return list.some(function(x){return (x.friendly_name||'').toLowerCase()===n.toLowerCase()})}
+    function defaultName(){var n=list.length+1;while(used('Authenticator '+n))n++;return 'Authenticator '+n}
+    function enroll(name,retry){
+      return c.auth.mfa.enroll({factorType:'totp',friendlyName:name}).then(must).catch(function(e){
+        var t=String((e&&e.message)||'')+' '+String((e&&e.code)||'');
+        if(retry&&/friendly name|already exists|name_conflict/i.test(t))return enroll(name+' '+(10+Math.floor(Math.random()*90)),false);
+        throw e;
+      });
+    }
     var b=pri(body,'Continue',function(){
-      var name=i.value.trim()||('Authenticator '+(list.length+1));
-      if(list.some(function(x){return (x.friendly_name||'').toLowerCase()===name.toLowerCase()})){
-        i.classList.add('bad');msg.textContent='You already have an app with this name.';return;
-      }
-      b.disabled=true;
+      var typed=i.value.trim();
+      if(typed&&used(typed)){i.classList.add('bad');msg.textContent='You already have an app with this name.';return}
+      var name=typed||defaultName();
+      b.disabled=true; msg.textContent='';
+      /* clear any half-finished setup first; a failure here must never stop the new setup */
       factors(c).then(function(f){
         var old=(f.all||[]).filter(function(x){return x.factor_type==='totp'&&x.status!=='verified'});
-        return Promise.all(old.map(function(x){return c.auth.mfa.unenroll({factorId:x.id}).then(must)}));
-      }).then(function(){return c.auth.mfa.enroll({factorType:'totp',friendlyName:name})}).then(must).then(function(d){
+        return Promise.all(old.map(function(x){return c.auth.mfa.unenroll({factorId:x.id}).then(function(){},function(){})}));
+      }).then(null,function(){}).then(function(){return enroll(name,true)}).then(function(d){
         scanPage(c,d,list.length===0);
-      }).catch(function(e){b.disabled=false;msg.textContent=(e&&e.message)||'Something went wrong.'});
+      }).catch(function(e){b.disabled=false;msg.textContent=addErr(e)});
     });
+    i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!b.disabled)b.click()}});
     pri(body,'Cancel',authPage,'mfa-sec');
   }
 
   function scanPage(c,d,first){
-    var body=shell('Add authenticator app',function(){c.auth.mfa.unenroll({factorId:d.id});authPage()});
+    var body=shell('Add authenticator app',function(){dropFactor(c,d.id);authPage()});
     note(body,'Step 3. In your app, add a new account and scan this QR code.');
     var q=el('div',null,'mfa-qr');
     var img=el('img'), qr=d.totp.qr_code; img.alt='QR code';
-    img.src=qr.indexOf('data:')===0?qr:'data:image/svg+xml;utf-8,'+encodeURIComponent(qr);
+    img.src=qrSrc(qr);
     var a=el('a','On this phone? Open in your authenticator app'); a.href=d.totp.uri;
     var key=el('div',null,'mfa-key'), kc=el('code',d.totp.secret), cb=el('button',null,'mfa-copy');
     cb.type='button'; cb.setAttribute('aria-label','Copy key'); cb.innerHTML=svg(P.copy,18);
@@ -286,7 +344,7 @@
     body.appendChild(q);
     note(body,'Step 4. Type the 6-digit code your app shows.');
     codeForm(body,'Verify and add',d.id,function(){addedPage(c,first)});
-    pri(body,'Cancel',function(){c.auth.mfa.unenroll({factorId:d.id});authPage()},'mfa-sec');
+    pri(body,'Cancel',function(){dropFactor(c,d.id);authPage()},'mfa-sec');
   }
 
   function addedPage(c,first){
@@ -375,19 +433,20 @@
   }
   function lock(){if(document.body.classList.contains('mfa-ok'))document.body.classList.remove('mfa-ok')}
 
-  /* No network needed: level and verified factor come from the saved session */
+  /* No network needed: level and verified factors come from the saved session.
+     Returns every verified authenticator, so a code from any of them is accepted. */
   function needCode(){
     return client().then(function(c){
       return c.auth.mfa.getAuthenticatorAssuranceLevel().then(must).then(function(l){
         if(l.nextLevel!=='aal2'||l.currentLevel==='aal2')return null;
         return c.auth.getSession().then(must).then(function(d){
           var u=d&&d.session&&d.session.user;
-          var t=((u&&u.factors)||[]).filter(function(x){return x.factor_type==='totp'&&x.status==='verified'})[0];
-          if(t)return {c:c,id:t.id};
+          var ids=((u&&u.factors)||[]).filter(function(x){return x.factor_type==='totp'&&x.status==='verified'}).map(function(x){return x.id});
+          if(ids.length)return {c:c,ids:ids};
           return factors(c).then(function(f){
-            var t2=(f.totp||[])[0];
-            if(!t2)throw new Error('no factor');
-            return {c:c,id:t2.id};
+            var ids2=(f.totp||[]).map(function(x){return x.id});
+            if(!ids2.length)throw new Error('no factor');
+            return {c:c,ids:ids2};
           });
         });
       });
@@ -402,17 +461,17 @@
     setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},450);
   }
 
-  function buildSheet(c,factorId){
+  function buildSheet(c,ids){
     var wrap=el('div',null,'mfs'), sh=el('div',null,'mfs-sheet'), ic=el('div',null,'mfs-ic');
     sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','Enter your code');
     ic.innerHTML=shield;
     var h=el('h3','Enter your code'), pp=el('p','Open your authenticator app and type the 6-digit code.');
-    var i=el('input'); i.type='text'; i.inputMode='numeric'; i.autocomplete='one-time-code'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code');
+    var i=el('input'); i.type='text'; i.inputMode='numeric'; i.maxLength=6; i.placeholder='000000'; i.setAttribute('aria-label','6-digit code'); noFill(i,'otp-login');
     var msg=el('p',null,'mfs-msg'); msg.setAttribute('role','alert');
     var b=el('button','Verify','mfs-btn'); b.type='button';
     var alt=el('button','Use a backup code','mfs-out'); alt.type='button';
-    var out=el('button','Log Out','mfs-out'); out.type='button';
-    sh.append(el('i',null,'mfs-grab'),ic,h,pp,i,msg,b,alt,out);
+    var cancel=el('button','Cancel','mfs-cancel'); cancel.type='button'; cancel.setAttribute('aria-label','Cancel');
+    sh.append(el('i',null,'mfs-grab'),cancel,ic,h,pp,i,msg,b,alt);
     wrap.appendChild(sh);
     wrap.addEventListener('click',function(e){e.stopPropagation()});
 
@@ -426,7 +485,7 @@
         ?'Type one of the backup codes you saved. It works once, and it turns the authenticator off so you can set it up again.'
         :'Open your authenticator app and type the 6-digit code.';
       i.maxLength=on?11:6; i.placeholder=on?'XXXXX-XXXXX':'000000';
-      i.inputMode=on?'text':'numeric'; i.autocomplete=on?'off':'one-time-code';
+      i.inputMode=on?'text':'numeric';
       i.setAttribute('aria-label',on?'Backup code':'6-digit code');
       i.classList.toggle('bk',on);
       alt.textContent=on?'Use authenticator code':'Use a backup code';
@@ -441,10 +500,13 @@
       var v=i.value.trim();
       if(!/^\d{6}$/.test(v)){bad('Enter the 6-digit code.');return}
       b.disabled=true; b.textContent='Checking…'; clear();
-      c.auth.mfa.challengeAndVerify({factorId:factorId,code:v}).then(must).then(function(){
+      verifyAny(c,ids,v).then(function(){
         b.textContent='Verified';
+        /* make sure the new (verified) session is saved before the page reloads */
+        return c.auth.getSession().then(null,function(){});
+      }).then(function(){
         setTimeout(function(){location.reload()},250);
-      }).catch(function(e){
+      },function(e){
         b.disabled=false; b.textContent='Verify';
         bad(codeErr(e)); i.select();
       });
@@ -477,7 +539,10 @@
     }
     b.addEventListener('click',submit);
     i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submit()}});
-    out.addEventListener('click',function(){
+    /* Cancel (top right): the box slides down and you are logged out */
+    cancel.addEventListener('click',function(){
+      if(cancel.disabled)return;
+      cancel.disabled=true;
       closeSheet();
       if(window.logout)window.logout();
     });
@@ -489,10 +554,10 @@
     return wrap;
   }
 
-  function askCode(c,factorId){
+  function askCode(c,ids){
     sheetOpen=true;
     if(window.__showPage)window.__showPage('login');   /* stay on the login page, never open home */
-    sheet=buildSheet(c,factorId);
+    sheet=buildSheet(c,ids);
   }
 
   function watch(){
@@ -507,7 +572,7 @@
       checking=false; tries=0;
       if(!inApp())return;
       if(!n){passed=true;ok();return}
-      askCode(n.c,n.id);
+      askCode(n.c,n.ids);
     }).catch(function(){
       checking=false; tries++;
       if(tries>=4){
