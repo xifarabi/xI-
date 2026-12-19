@@ -1,0 +1,48 @@
+/* ===== Create account / email sign-in (login page) ===== */
+.auth-more { margin-top: 22px; font-size: 14px; color: rgba(255, 255, 255, .6); }
+.auth-link {
+  display: inline;
+  width: auto;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+  filter: none !important;
+}
+.auth-link:active { transform: none; opacity: .65; }
+.auth-sub { display: block; margin: 4px auto 0; font-weight: 400; color: rgba(255, 255, 255, .6); }
+
+.auth-form { text-align: left; }
+.auth-h { margin: 0 0 18px; font-size: 20px; font-weight: 700; text-align: center; }
+.auth-f { display: block; margin-bottom: 12px; }
+.auth-f > span { display: block; margin: 0 4px 6px; font-size: 13px; color: rgba(255, 255, 255, .55); }
+.auth-in {
+  display: block;
+  width: 100%;
+  height: 50px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px;
+  outline: 0;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.auth-in:focus { border-color: rgba(255, 255, 255, .6); }
+.auth-in::placeholder { color: rgba(255, 255, 255, .35); }
+input[type="date"].auth-in { -webkit-appearance: none; appearance: none; min-height: 50px; text-align: left; }
+input[type="date"].auth-in::-webkit-date-and-time-value { text-align: left; }
+.auth-go { width: 100%; margin: 18px 0 8px; background: #fff; color: #111; border: 1px solid #fff; }
+.auth-go:hover { background: #f1f1f1; border-color: #f1f1f1; }
+.auth-form .auth-link { display: block; margin: 6px auto 0; text-align: center; }
+.auth-form .auth-link.auth-sub { font-weight: 400; color: rgba(255, 255, 255, .6); }
