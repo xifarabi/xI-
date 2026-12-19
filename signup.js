@@ -1,6 +1,7 @@
 /* Login page link (bottom right): "Already have an account?" opens this dialog on the Log in form (page 11).
    Log in form: email + password. Right under them, on the left: "Forgot password?", and a bit lower "Create account" (opens page 1).
    The dialog covers the whole screen (no site name on top) on every page.
+   There is no back icon: the phone's own Back button steps back (Create account / Forgot password -> Log in -> login page).
 
    Create account (pages 1-6): first name -> date of birth -> password -> email -> email code -> done.
    The account is created after the email step (signUp); the code from the email confirms it.
@@ -83,8 +84,7 @@
   var HTML =
     pg(1, 'Create an account', 'Enter your name',
       '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
-      '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>',
-      '<button type="button" class="su-lk" data-act="tologin">Sign in instead</button>') +
+      '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>') +
     pg(2, 'Date of birth', 'Enter your birthday',
       '<div class="su-f">' + inp('suDob', 'date', 'Date of birth', 'autocomplete="bday"') + '</div>') +
     pg(3, 'Create a password', 'Fill all 8 bars to continue',
@@ -172,6 +172,8 @@
     st.cur = n;
     setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, 400);
   }
+  /* the phone's Back button: one history entry is kept while the dialog is open */
+  function push() { try { history.pushState({ su: 1 }, ''); } catch (e) {} }
   /* first = 11 opens Log in (the default), 1 opens Create account */
   function open(first) {
     root.setAttribute('aria-label', first === 1 ? 'Create account' : 'Log in');
@@ -182,8 +184,30 @@
     paintMeter('', 'suMeter2', 'suMeterT2');
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
+    push();
     go(first || 11);
   }
+  function close() {
+    var p = pgs[st.cur - 1];
+    if (p) { p.classList.remove('on'); p.classList.add('out'); }
+    setTimeout(function () {
+      root.classList.remove('on');
+      root.setAttribute('aria-hidden', 'true');
+      pgs.forEach(function (x) { x.classList.add('nt'); x.classList.remove('on', 'out'); void x.offsetWidth; x.classList.remove('nt'); });
+      st.cur = 0;
+      st.pw = '';
+    }, 400);
+  }
+  /* where the phone's Back button goes from each page (Log in closes the dialog) */
+  var BACK = { 1: 11, 2: 1, 3: 2, 4: 3, 5: 4, 7: 11, 8: 7, 9: 7, 11: 0 };
+  window.addEventListener('popstate', function () {
+    var n = st.cur;
+    if (!n || !root.classList.contains('on')) return;
+    var to = BACK[n];
+    /* the "all set" pages have no way back */
+    if (n === 6 || n === 10) { push(); return; }
+    if (to) { push(); go(to); } else close();
+  });
 
   function msg(e) {
     var m = String((e && e.message) || '');
