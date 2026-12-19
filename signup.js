@@ -4,7 +4,7 @@
    There is no back icon: the phone's own Back button steps back (Create account / Forgot password -> Log in -> login page).
 
    Create account (pages 1-6): first name -> birthday + gender -> password -> email -> email code -> done.
-   Page 2 has four separate boxes: day, month, year (one line) and gender (own line). Under 18 is not allowed:
+   Page 2 has four separate boxes in one line: day, month, year and gender. Under 18 is not allowed:
    a message slides up from the bottom.
    The account is created after the email step (signUp); the code from the email confirms it.
    Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
@@ -80,7 +80,8 @@
     return '<select class="su-i su-sel" id="' + id + '" aria-label="' + ph + '" required><option value="" selected disabled hidden>' + ph + '</option>' +
       opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>';
   }
-  var DAYS = [], MONTHS = [], YEARS = [], MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /* short month names, so the month box fits next to day, year and gender in one line */
+  var DAYS = [], MONTHS = [], YEARS = [], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   (function () {
     var y, i, now = new Date().getFullYear();
     for (i = 1; i <= 31; i++) DAYS.push([i, i]);
@@ -101,8 +102,7 @@
       '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
       '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>') +
     pg(2, 'Date of birth', 'Enter your birthday and gender',
-      '<div class="su-row"><div class="su-f">' + sel('suD', 'Day', DAYS) + '</div><div class="su-f">' + sel('suM', 'Month', MONTHS) + '</div><div class="su-f">' + sel('suY', 'Year', YEARS) + '</div></div>' +
-      '<div class="su-f">' + sel('suG', 'Gender', GENDERS) + '</div>') +
+      '<div class="su-row"><div class="su-f">' + sel('suD', 'Day', DAYS) + '</div><div class="su-f">' + sel('suM', 'Month', MONTHS) + '</div><div class="su-f">' + sel('suY', 'Year', YEARS) + '</div><div class="su-f">' + sel('suG', 'Gender', GENDERS) + '</div></div>') +
     pg(3, 'Create a password', 'Fill all 8 bars to continue',
       '<div class="su-f">' + inp('suPw', 'password', 'Password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       meter('suMeter', 'suMeterT') +
