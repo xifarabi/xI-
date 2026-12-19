@@ -1,5 +1,5 @@
 /* Login page link (bottom right): "Already have an account?" opens this dialog on the Log in form (page 11).
-   Log in form: email + password. Bottom left: "Forgot password?", and a bit lower "Create account" (opens page 1).
+   Log in form: email + password. Right under them, on the left: "Forgot password?", and a bit lower "Create account" (opens page 1).
 
    Create account (pages 1-6): first name -> date of birth -> password -> email -> email code -> done.
    The account is created after the email step (signUp); the code from the email confirms it.
@@ -16,7 +16,6 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-  var BACK = '<button type="button" class="su-back" data-act="exit" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>';
 
   /* ---- Password strength: 8 bars. The password is accepted only when all 8 bars are full (green). ----
      Mix these and all 8 bars fill: 8+ characters, a small letter, a capital letter, a number, a symbol (like @ or !).
@@ -107,9 +106,8 @@
       meter('suMeter2', 'suMeterT2') +
       '<div class="su-f">' + inp('suNp2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>') +
     pg(10, 'Password changed', 'You are signed in with your new password', '') +
-    /* ---- Log in: Forgot password bottom left, Create account a bit lower ---- */
+    /* ---- Log in: Forgot password right under the fields (left), Create account a bigger gap lower ---- */
     pg(11, 'Log in', 'Enter your email and password',
-      BACK +
       '<div class="su-f">' + inp('suLe', 'email', 'Email', 'inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div>' +
       '<div class="su-f">' + inp('suLp', 'password', 'Password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>',
       '<div class="su-lc"><button type="button" class="su-lk" data-act="forgot">Forgot password?</button><button type="button" class="su-lk" data-act="signup">Create account</button></div>');
@@ -186,19 +184,6 @@
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
     go(first || 11);
-  }
-  function close() {
-    var p = pgs[st.cur - 1];
-    /* closed after the code was accepted but before the new password was saved: do not stay signed in */
-    if (st.cur === 9) { try { client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); } catch (e) {} }
-    if (p) { p.classList.remove('on'); p.classList.add('out'); }
-    setTimeout(function () {
-      root.classList.remove('on');
-      root.setAttribute('aria-hidden', 'true');
-      pgs.forEach(function (x) { x.classList.add('nt'); x.classList.remove('on', 'out'); void x.offsetWidth; x.classList.remove('nt'); });
-      st.cur = 0;
-      st.pw = '';
-    }, 400);
   }
 
   function msg(e) {
@@ -352,8 +337,7 @@
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'exit') close();
-    else if (act === 'tologin') go(11);
+    if (act === 'tologin') go(11);
     else if (act === 'forgot') go(7);
     else if (act === 'signup') go(1);
     else if (act === 'resend') {
