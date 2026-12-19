@@ -23,11 +23,12 @@
 
 /* On the create-account and email sign-in screens there is no logo: just the site name, like Google */
 #login .panel:has(.auth-form:not(.hidden)) .xl-big { display: none; }
-#login .panel:has(.auth-form:not(.hidden)) .xn-h { margin-bottom: 22px; font-size: 26px; }
+#login .panel:has(.auth-form:not(.hidden)) .xn-h { margin-bottom: 14px; font-size: 26px; }
+#login .panel:has(.auth-form:not(.hidden)) { padding-top: 12px; padding-bottom: 12px; transform: none; }
 
 .auth-form { text-align: left; }
 .auth-h { margin: 0 0 6px; font-size: 20px; font-weight: 700; text-align: center; }
-.auth-step { margin: 0 0 22px; text-align: center; font-size: 13px; letter-spacing: .04em; color: rgba(255, 255, 255, .5); }
+.auth-step { margin: 0 0 18px; text-align: center; font-size: 13px; letter-spacing: .04em; color: rgba(255, 255, 255, .5); }
 .auth-f { display: block; margin-bottom: 12px; }
 .auth-f > span { display: block; margin: 0 4px 6px; font-size: 13px; color: rgba(255, 255, 255, .55); }
 .auth-f > span.auth-t { margin: 0 4px 6px; font-size: 19px; font-weight: 700; color: #fff; }
@@ -55,8 +56,8 @@ input[type="date"].auth-in::-webkit-date-and-time-value { text-align: left; }
 .auth-form .auth-link { display: block; margin: 6px auto 0; text-align: center; }
 .auth-form .auth-link.auth-sub { font-weight: 400; color: rgba(255, 255, 255, .6); }
 
-/* Create account: back arrow at the top left, Next at the very bottom right (Google-style layout, site colors) */
-#signupForm:not(.hidden) { display: flex; flex-direction: column; min-height: min(540px, 72dvh); }
+/* Create account: back arrow at the top left, Next right under the box at the right (Google-style layout, site colors) */
+#signupForm:not(.hidden) { display: flex; flex-direction: column; }
 .auth-back {
   position: relative;
   display: flex;
@@ -77,7 +78,7 @@ input[type="date"].auth-in::-webkit-date-and-time-value { text-align: left; }
 }
 .auth-back svg { width: 24px; height: 24px; pointer-events: none; }
 .auth-back:active { background: rgba(255, 255, 255, .12); transform: none; }
-.auth-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 24px; }
+.auth-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
 .auth-actions .auth-go { width: auto; min-width: 96px; height: 44px; margin: 0 0 0 auto; padding: 0 26px; background: #fff; color: #111; border: 1px solid #fff; border-radius: 999px; font-size: 15px; }
 .auth-actions .auth-go:hover { background: #f1f1f1; border-color: #f1f1f1; }
 .auth-actions .auth-link { display: inline; margin: 0; text-align: left; color: #fff; }
