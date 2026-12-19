@@ -25,16 +25,20 @@
 .su-i::placeholder { color: #a8a8a8; }
 .su-f .su-i.pw { padding-right: 52px; }
 
-/* Birthday page: day, month and year are three separate boxes in one line, gender is its own box below.
+/* Birthday page: day, month, year and gender are four separate boxes, all in one line.
    Each box is a drop-down list (select). Grey text until something is chosen. */
-.su-row { display: flex; gap: 10px; }
+.su-row { display: flex; gap: 8px; }
 .su-row .su-f { flex: 1 1 0; min-width: 0; }
-.su-row .su-f:nth-child(2) { flex-grow: 1.5; }
+.su-row .su-f:nth-child(1) { flex-grow: .8; }
+.su-row .su-f:nth-child(2) { flex-grow: 1.2; }
+.su-row .su-f:nth-child(3) { flex-grow: 1; }
+.su-row .su-f:nth-child(4) { flex-grow: 1.2; }
 .su-sel {
   -webkit-appearance: none; appearance: none; padding-right: 34px; cursor: pointer;
   background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 18px;
 }
-.su-row .su-sel { padding-left: 12px; }
+/* four boxes share one line, so they are a little narrower: smaller text, padding and arrow */
+.su-row .su-sel { padding-left: 10px; padding-right: 24px; font-size: 15px; background-position: right 6px center; background-size: 16px; text-overflow: ellipsis; }
 .su-sel:required:invalid { color: #a8a8a8; }
 .su-sel option { color: #fff; background: #111; }
 /* message that slides up from the bottom (under 18) */
