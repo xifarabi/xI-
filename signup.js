@@ -1,5 +1,5 @@
-/* Create account: email -> password -> date of birth -> name -> email code -> done.
-   The account is created after the name step (signUp); the code from the email confirms it.
+/* Create account: first name -> date of birth -> password -> email -> email code -> done.
+   The account is created after the email step (signUp); the code from the email confirms it.
    Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
    "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code). */
 (function () {
@@ -17,17 +17,17 @@
   }
   var eyeBtn = '<button type="button" class="su-eye" aria-label="Show password">' + EYE + '</button>';
   var HTML =
-    pg(1, 'Create an account', 'Enter your email',
-      '<div class="su-f">' + inp('suEm', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code at the end</p>',
+    pg(1, 'Create an account', 'Enter your name',
+      '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
+      '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>',
       '<button type="button" class="su-lk" data-act="exit">Sign in instead</button>') +
-    pg(2, 'Create a password', 'Use 8 or more characters',
+    pg(2, 'Date of birth', 'Enter your birthday',
+      '<div class="su-f">' + inp('suDob', 'date', 'Date of birth', 'autocomplete="bday"') + '</div>') +
+    pg(3, 'Create a password', 'Use 8 or more characters',
       '<div class="su-f">' + inp('suPw', 'password', 'Password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       '<div class="su-f">' + inp('suPw2', 'password', 'Confirm password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>') +
-    pg(3, 'Date of birth', 'Enter your birthday',
-      '<div class="su-f">' + inp('suDob', 'date', 'Date of birth', 'autocomplete="bday"') + '</div>') +
-    pg(4, 'Enter your name', 'This is how you appear on Galaxy',
-      '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
-      '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>') +
+    pg(4, 'Enter your email', 'We will use it to sign you in',
+      '<div class="su-f">' + inp('suEm', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code</p>') +
     pg(5, 'Verify your email', 'Enter the code we sent to <b id="suSent"></b>',
       '<div class="su-f">' + inp('suCode', 'text', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="10" spellcheck="false"') + '</div><p class="su-h"><button type="button" class="su-lk" data-act="resend">Send code again</button></p>') +
     pg(6, 'You are all set', 'Your account is ready', '');
@@ -45,7 +45,7 @@
   ok.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
   pgs[5].insertBefore(ok, pgs[5].firstChild);
 
-  var st = { cur: 0, email: '', pw: '', dob: '', sent: 0, busy: false };
+  var st = { cur: 0, fn: '', ln: '', dob: '', pw: '', email: '', sent: 0, busy: false };
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
@@ -71,7 +71,7 @@
     root.style.top = (h ? Math.round(h.getBoundingClientRect().bottom) : 0) + 'px';
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; if (i.classList.contains('pw')) i.type = 'password'; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
-    st.email = ''; st.pw = ''; st.dob = ''; st.cur = 0;
+    st.fn = ''; st.ln = ''; st.dob = ''; st.pw = ''; st.email = ''; st.cur = 0;
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
     go(1);
@@ -105,30 +105,30 @@
 
   var steps = {
     1: function () {
-      var em = $('#suEm').value.trim().toLowerCase();
-      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) || em.length > 180) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
-      st.email = em;
+      var f = $('#suFn').value.trim(), l = $('#suLn').value.trim();
+      if (!f) { toast('Something Went Wrong', 'Enter your first name.'); return; }
+      st.fn = f; st.ln = l;
       go(2);
     },
     2: function () {
+      var d = $('#suDob').value, today = new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < '1900-01-01') { toast('Something Went Wrong', 'Enter a valid date of birth.'); return; }
+      st.dob = d;
+      go(3);
+    },
+    3: function () {
       var a = $('#suPw').value, b = $('#suPw2').value;
       if (a.length < 8) { toast('Something Went Wrong', 'Use 8 or more characters.'); return; }
       if (a !== b) { toast('Something Went Wrong', 'The passwords do not match.'); return; }
       st.pw = a;
-      go(3);
-    },
-    3: function () {
-      var d = $('#suDob').value, today = new Date().toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < '1900-01-01') { toast('Something Went Wrong', 'Enter a valid date of birth.'); return; }
-      st.dob = d;
       go(4);
     },
     4: function () {
-      var f = $('#suFn').value.trim(), l = $('#suLn').value.trim();
-      if (!f) { toast('Something Went Wrong', 'Enter your first name.'); return; }
-      var meta = { first_name: f, last_name: l, custom_name: (f + ' ' + l).trim(), birth_date: st.dob };
+      var em = $('#suEm').value.trim().toLowerCase();
+      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) || em.length > 180) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
+      var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob };
       return client().then(function (c) {
-        return c.auth.signUp({ email: st.email, password: st.pw, options: { data: meta } });
+        return c.auth.signUp({ email: em, password: st.pw, options: { data: meta } });
       }).then(function (r) {
         if (r && r.error) throw r.error;
         var u = r && r.data && r.data.user;
@@ -136,10 +136,11 @@
           toast('Something Went Wrong', 'This email already has an account. Sign in instead.');
           return;
         }
+        st.email = em;
         st.pw = '';
         st.sent = Date.now();
         if (r && r.data && r.data.session) { go(6); return; }
-        $('#suSent').textContent = st.email;
+        $('#suSent').textContent = em;
         go(5);
       });
     },
