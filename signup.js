@@ -9,27 +9,28 @@
   var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 
   /* ---- Password strength: 8 bars. The password is accepted only when all 8 bars are full (green). ----
+     Mix these and all 8 bars fill: 8+ characters, a small letter, a capital letter, a number, a symbol (like @ or !).
+     Example that fills all 8 bars: Abcd@123
      Letters of every language count (Bengali too): checks use Unicode classes, not just A-Z.
-     Bengali has no capital letters, so Bengali letters count for the "capital letter" bar.
+     Bengali has no small/capital letters, so a Bengali letter counts for both of those bars.
      Passwords are normalized (NFC) so the same Bengali text typed on different keyboards is the same password.
      Supabase (bcrypt) keeps only the first 72 BYTES of a password; a Bengali letter is 3 bytes, so we check bytes. */
   function re(src, fb) { try { return new RegExp(src, 'u'); } catch (e) { return new RegExp(fb); } }
-  var R_LETTER = re('\\p{L}', '[A-Za-z\\u0980-\\u09FF]');
+  var R_LOWER = re('\\p{Ll}', '[a-z]');
   var R_UPPER = re('\\p{Lu}', '[A-Z]');
   var R_CASELESS = re('\\p{Lo}', '[\\u0980-\\u09FF]');
   var R_DIGIT = re('\\p{Nd}', '[0-9\\u09E6-\\u09EF]');
   var R_SYMBOL = re('[\\p{P}\\p{S}]', '[^A-Za-z0-9\\u0980-\\u09FF\\s]');
-  var R_SEQ = /0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwer|asdf|zxcv|\u09E6\u09E7\u09E8\u09E9|\u09E7\u09E8\u09E9\u09EA|\u09E8\u09E9\u09EA\u09EB|\u09E9\u09EA\u09EB\u09EC|\u09EA\u09EB\u09EC\u09ED|\u09EB\u09EC\u09ED\u09EE|\u09EC\u09ED\u09EE\u09EF/;
   var COMMON = ['password', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'iloveyou', '11111111', 'abc12345', 'password1', 'admin123', 'letmein1', 'welcome1', '12341234'];
   var HINTS = [
     'Use at least 8 characters',
-    'Use at least 12 characters',
-    'Add a letter',
+    'Add a small letter',
     'Add a capital letter',
     'Add a number',
     'Add a symbol like ! or @',
-    'Avoid repeated or simple patterns',
-    'Avoid common words and your name'
+    'Use at least 5 different characters',
+    'This password is too common',
+    'Mix a small letter, capital letter, number and symbol'
   ];
   function nfc(s) { return s && s.normalize ? s.normalize('NFC') : s; }
   function utf8Len(s) {
@@ -37,17 +38,20 @@
   }
   function pwCheck(p) {
     var chars = Array.from(p), n = chars.length, low = p.toLowerCase(), seen = {}, u = 0;
-    var fn = (st.fn || '').toLowerCase();
     chars.forEach(function (c) { if (!seen[c]) { seen[c] = 1; u++; } });
+    var hasLow = R_LOWER.test(p) || R_CASELESS.test(p);
+    var hasUp = R_UPPER.test(p) || R_CASELESS.test(p);
+    var hasNum = R_DIGIT.test(p);
+    var hasSym = R_SYMBOL.test(p);
     var ok = [
       n >= 8,
-      n >= 12,
-      R_LETTER.test(p),
-      R_UPPER.test(p) || R_CASELESS.test(p),
-      R_DIGIT.test(p),
-      R_SYMBOL.test(p),
-      u >= 6 && !/(.)\1\1/.test(p) && !R_SEQ.test(low),
-      COMMON.indexOf(low) < 0 && low.indexOf('password') < 0 && !(fn.length >= 3 && low.indexOf(fn) > -1)
+      hasLow,
+      hasUp,
+      hasNum,
+      hasSym,
+      u >= 5,
+      n >= 6 && COMMON.indexOf(low) < 0,
+      hasLow && hasUp && hasNum && hasSym
     ];
     var score = 0, hint = '';
     ok.forEach(function (v, i) { if (v) score++; else if (!hint) hint = HINTS[i]; });
