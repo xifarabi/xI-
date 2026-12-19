@@ -542,12 +542,16 @@
     }
     b.addEventListener('click',submit);
     i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submit()}});
-    /* Cancel (top right): the box slides down and you are logged out */
+    /* Cancel (top right): the box slides down and you are logged out.
+       The notice says the login failed and why (not "Logged Out"). */
     cancel.addEventListener('click',function(){
       if(cancel.disabled)return;
       cancel.disabled=true;
       closeSheet();
-      if(window.logout)window.logout();
+      function notice(){
+        if(window.showToast)window.showToast('Login Failed','Two-step verification was not completed, so you were not signed in. Sign in again and enter the code from your authenticator app.','err');
+      }
+      if(window.logout){Promise.resolve(window.logout()).then(notice,notice)}else notice();
     });
 
     document.body.appendChild(wrap);
