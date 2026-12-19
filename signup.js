@@ -5,7 +5,7 @@
 
    Create account (pages 1-6): first name -> birthday + gender -> password -> email -> email code -> done.
    Page 2 has four separate boxes in one line: day, month, year and gender. Under 18 is not allowed:
-   a message slides up from the bottom.
+   the message comes as the same site notification as every other message (slides up from the bottom).
    The account is created after the email step (signUp); the code from the email confirms it.
    Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
    "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code).
@@ -144,20 +144,9 @@
     ok.innerHTML = OK_SVG;
     pgs[i].insertBefore(ok, pgs[i].firstChild);
   });
-  /* message that slides up from the bottom */
-  var note = document.createElement('div');
-  note.className = 'su-note';
-  note.setAttribute('role', 'alert');
-  root.appendChild(note);
-  var noteT = 0;
-  function bottomMsg(t) {
-    note.textContent = t;
-    note.classList.add('on');
-    clearTimeout(noteT);
-    noteT = setTimeout(function () { note.classList.remove('on'); }, 4500);
-  }
 
   var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false };
+  /* every message (wrong password, under 18, wrong code ...) uses the site notification that slides up from the bottom */
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
@@ -185,7 +174,6 @@
   function go(n) {
     var cur = pgs[st.cur - 1], nx = pgs[n - 1];
     if (cur === nx) return;
-    note.classList.remove('on');
     /* leaving the new-password page after the code was accepted: do not stay signed in */
     if (st.cur === 9 && n !== 10) { try { client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); } catch (e) {} }
     if (cur) {
@@ -220,7 +208,6 @@
   function close() {
     var p = pgs[st.cur - 1];
     if (p) { p.classList.remove('on'); p.classList.add('out'); }
-    note.classList.remove('on');
     setTimeout(function () {
       root.classList.remove('on');
       root.setAttribute('aria-hidden', 'true');
@@ -277,7 +264,7 @@
       var dt = new Date(y, m - 1, d);
       if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { toast('Something Went Wrong', 'This date does not exist.'); return; }
       var now = new Date();
-      if (dt > new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())) { bottomMsg('You must be at least 18 years old to create an account.'); return; }
+      if (dt > new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())) { toast('Age Limit', 'You must be at least 18 years old to create an account.'); return; }
       if (!g) { toast('Something Went Wrong', 'Choose your gender.'); return; }
       st.dob = y + '-' + two(m) + '-' + two(d);
       st.gender = g;
