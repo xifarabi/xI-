@@ -69,10 +69,10 @@
 }
 .su-ok svg { width: 34px; height: 34px; }
 
-/* Log in page: no back arrow. Right under the password box, on the left: "Forgot password?" and, a bigger gap lower, "Create account". The Log in button stays at the bottom right. */
+/* Log in page: no back arrow. Right under the password box, on the left: "Forgot password?" and, a small gap lower, "Create account". The Log in button stays at the bottom right. */
 .su-pg[data-s="11"] .su-bar { display: contents; }
 .su-pg[data-s="11"] .su-next { margin-top: auto; }
-.su-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; margin-top: -4px; }
+.su-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: -4px; }
 
 /* "Already have an account?": bottom right corner of the login page */
 #login { padding-bottom: 60px; }
