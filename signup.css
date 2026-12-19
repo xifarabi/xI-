@@ -41,14 +41,6 @@
 .su-row .su-sel { padding-left: 10px; padding-right: 24px; font-size: 15px; background-position: right 6px center; background-size: 16px; text-overflow: ellipsis; }
 .su-sel:required:invalid { color: #a8a8a8; }
 .su-sel option { color: #fff; background: #111; }
-/* message that slides up from the bottom (under 18) */
-.su-note {
-  position: absolute; z-index: 3; left: max(16px, calc((100% - 420px) / 2)); right: max(16px, calc((100% - 420px) / 2)); bottom: 88px;
-  padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; background: #1b1b1b; color: #fff;
-  font-size: 15px; line-height: 1.45; text-align: left; opacity: 0; visibility: hidden; transform: translateY(40px);
-  transition: transform .35s var(--ease), opacity .35s ease, visibility 0s linear .35s;
-}
-.su-note.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .su-pg .su-eye {
   position: absolute; top: 5px; right: 5px; display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #a8a8a8;
