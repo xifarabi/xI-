@@ -26,17 +26,23 @@
   var pw2 = $('suPw2');
   if (pw2 && pw2.closest('label')) pw2.closest('label').remove();
 
-  // put a big title and a short explanation above each box
+  // a short explanation above each box, and the question written on the border of the box
   STEPS.forEach(function (s) {
-    var label = $(s.id).closest('label');
+    var input = $(s.id);
+    var label = input.closest('label');
     s.label = label;
     var span = label.querySelector('span');
     span.className = 'auth-t';
     span.textContent = s.title;
+    var box = document.createElement('div');
+    box.className = 'auth-box';
+    label.insertBefore(box, input);
+    box.appendChild(input);
+    box.appendChild(span);
     var d = document.createElement('small');
     d.className = 'auth-d';
     d.textContent = s.help;
-    span.insertAdjacentElement('afterend', d);
+    label.insertBefore(d, box);
   });
   var stepInfo = document.createElement('div');
   stepInfo.className = 'auth-step';
