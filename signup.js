@@ -5,7 +5,10 @@
 
    Forgot password (same dialog, pages 7-10): email -> code from the email -> new password -> done.
    Needs the Supabase "Reset password" email template to contain {{ .Token }} (the code), like the signup one.
-   The code proves the email is theirs, so after the new password is saved the person is signed in. */
+   The code proves the email is theirs, so after the new password is saved the person is signed in.
+
+   Login page: email + password form on top, "Forgot password?" under it, then the Google / GitHub buttons.
+   After a good login the page reloads; app.js sees the saved session and opens the app (same as Google / GitHub). */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -189,6 +192,8 @@
 
   function msg(e) {
     var m = String((e && e.message) || '');
+    if (/invalid login credentials/i.test(m)) return 'Wrong email or password.';
+    if (/email not confirmed/i.test(m)) return 'Your email is not confirmed yet. Check your inbox for the code.';
     if (/signups? not allowed|not allowed for this/i.test(m)) return 'New accounts are turned off right now.';
     if (/rate limit|too many|seconds|security purposes/i.test(m)) return 'Too many tries. Wait a moment and try again.';
     if (/provider.*(disabled|not enabled)|email.*disabled/i.test(m)) return 'Email sign-up is not turned on yet.';
@@ -347,17 +352,62 @@
     }
   });
 
-  /* entries on the login page, bottom right corner: "Forgot password?" above "Create account" */
-  var login = document.getElementById('login') || document.getElementById('authChoice');
-  if (login) {
-    var f = document.createElement('p');
-    f.className = 'su-entry su-fp';
-    f.innerHTML = '<button type="button" class="su-lk">Forgot password?</button>';
-    f.querySelector('button').addEventListener('click', function () {
+  /* ---- Login page: email + password on top, "Forgot password?" under it, then Google / GitHub ---- */
+  var choice = document.getElementById('authChoice');
+  if (choice) {
+    var form = document.createElement('form');
+    form.className = 'lg-form';
+    form.setAttribute('novalidate', '');
+    form.innerHTML =
+      '<div class="su-f">' + inp('lgEm', 'email', 'Email', 'inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div>' +
+      '<div class="su-f">' + inp('lgPw', 'password', 'Password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>' +
+      '<button type="submit" class="auth-btn lg-go"><span>Log in</span></button>' +
+      '<p class="lg-fp"><button type="button" class="su-lk">Forgot password?</button></p>';
+    var or = document.createElement('div');
+    or.className = 'auth-or';
+    or.setAttribute('role', 'separator');
+    or.setAttribute('aria-label', 'or');
+    or.innerHTML = '<span>OR</span>';
+    choice.insertBefore(or, choice.firstChild);
+    choice.insertBefore(form, choice.firstChild);
+
+    var lgEye = form.querySelector('.su-eye'), lgPw = form.querySelector('#lgPw'), lgEm = form.querySelector('#lgEm'), lgGo = form.querySelector('.lg-go'), lgBusy = false;
+    lgEye.addEventListener('click', function () {
+      var show = lgPw.type === 'password';
+      lgPw.type = show ? 'text' : 'password';
+      lgEye.innerHTML = show ? EYE_OFF : EYE;
+      lgEye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    form.querySelector('.lg-fp .su-lk').addEventListener('click', function () {
       if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
       open(7);
     });
-    login.appendChild(f);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (lgBusy) return;
+      var em = lgEm.value.trim().toLowerCase(), pw = nfc(lgPw.value);
+      if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
+      if (!pw) { toast('Something Went Wrong', 'Enter your password.'); return; }
+      if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
+      lgBusy = true; lgGo.disabled = true; lgGo.classList.add('ld');
+      var good = false;
+      client().then(function (c) { return c.auth.signInWithPassword({ email: em, password: pw }); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        good = true;
+        /* the session is saved; reloading lets app.js check access and open the app */
+        window.location.replace(window.location.pathname);
+      }).catch(function (err) {
+        toast('Something Went Wrong', msg(err));
+      }).then(function () {
+        if (good) return;
+        lgBusy = false; lgGo.disabled = false; lgGo.classList.remove('ld');
+      });
+    });
+  }
+
+  /* entry on the login page: "Create account" in the bottom right corner */
+  var login = document.getElementById('login') || choice;
+  if (login) {
     var p = document.createElement('p');
     p.className = 'su-entry';
     p.innerHTML = 'New to Galaxy? <button type="button" class="su-lk">Create account</button>';

@@ -1,4 +1,4 @@
-/* ===== Create account + Forgot password (opens from the login page, slides between steps) ===== */
+/* ===== Login form, Create account + Forgot password (open from the login page, slide between steps) ===== */
 /* Bengali (and other scripts) fall back to a system font that has the letters */
 #su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
   font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
@@ -25,7 +25,7 @@
 .su-i[type="date"] { -webkit-appearance: none; appearance: none; min-height: 54px; }
 .su-i[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .su-f .su-i.pw { padding-right: 52px; }
-.su-pg .su-eye {
+.su-pg .su-eye, .lg-form .su-eye {
   position: absolute; top: 5px; right: 5px; display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #a8a8a8;
   box-shadow: none; filter: none !important;
@@ -45,7 +45,7 @@
 .su-m[data-l="8"] + .su-mt { color: #34c759; }
 
 .su-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
-.su-pg .su-lk, .su-entry .su-lk {
+.su-pg .su-lk, .su-entry .su-lk, .lg-fp .su-lk {
   width: auto; padding: 8px 2px; border: 0; border-radius: 6px; background: none; box-shadow: none;
   color: #fff; font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px;
   filter: none !important;
@@ -56,9 +56,9 @@
   background: #fff; color: #111; font-size: 16px; font-weight: 700; filter: none !important;
 }
 .su-next:disabled { opacity: .6; }
-/* short loading on the Next button before the page slides */
+/* short loading on the Next / Log in button */
 .su-pg .su-next.ld { color: transparent; opacity: 1; }
-.su-pg .su-next.ld::after {
+.su-pg .su-next.ld::after, .lg-go.ld::after {
   content: ""; position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
   border: 2.5px solid rgba(0, 0, 0, .2); border-top-color: #111; border-radius: 50%;
   animation: spin .7s linear infinite;
@@ -69,15 +69,21 @@
 }
 .su-ok svg { width: 34px; height: 34px; }
 
-/* Login page, bottom right corner: "Forgot password?" above "Create account" */
-#login { padding-bottom: 96px; }
+/* Login page: email + password on top, "Forgot password?" under the button */
+.lg-form { margin: 0; }
+.lg-go { width: 100%; margin-top: 2px; background: #fff; color: #111; border: 1px solid #fff; }
+.lg-go:hover { background: #f2f2f2; border-color: #fff; }
+.lg-go.ld { color: transparent; opacity: 1; }
+.lg-go.ld span { opacity: 0; }
+.lg-fp { margin: 8px 0 0; text-align: center; }
+
+/* "Create account": bottom right corner of the login page */
+#login { padding-bottom: 60px; }
 .su-entry { margin-top: 20px; font-size: 15px; color: #a8a8a8; }
 #login > .su-entry {
   position: absolute; z-index: 2; margin: 0; text-align: right;
   right: max(20px, env(safe-area-inset-right, 0px)); bottom: 12px;
 }
-#login > .su-entry.su-fp { bottom: 48px; }
 .su-entry .su-lk { font-weight: 700; }
-.su-entry.su-fp .su-lk { font-weight: 400; color: #a8a8a8; }
 /* the page slide is kept even when the phone asks for reduced motion (it is the whole point of the steps) */
 @media (prefers-reduced-motion: reduce) { .su-m i { transition: none; } }
