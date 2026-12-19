@@ -1,4 +1,4 @@
-/* Login page link (bottom right): "Already have an account? Log in" opens this dialog on the Log in form (page 11).
+/* Login page link (bottom right): "Already have an account?" opens this dialog on the Log in form (page 11).
    Log in form: email + password. Bottom left: "Forgot password?", and a bit lower "Create account" (opens page 1).
 
    Create account (pages 1-6): first name -> date of birth -> password -> email -> email code -> done.
@@ -382,7 +382,7 @@
   if (login) {
     var p = document.createElement('p');
     p.className = 'su-entry';
-    p.innerHTML = 'Already have an account? <button type="button" class="su-lk">Log in</button>';
+    p.innerHTML = '<button type="button" class="su-lk">Already have an account?</button>';
     p.querySelector('button').addEventListener('click', function () {
       if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
       open(11);
