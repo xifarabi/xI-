@@ -20,6 +20,7 @@
     { id: 'suPw',    title: 'Create a password', help: 'Use at least 8 characters. You will need this password every time you sign in with your email.' }
   ];
   var step = 0;
+  var form = $('signupForm');
 
   // one password box is enough: remove the "confirm password" box
   var pw2 = $('suPw2');
@@ -40,13 +41,32 @@
   var stepInfo = document.createElement('div');
   stepInfo.className = 'auth-step';
   stepInfo.setAttribute('aria-live', 'polite');
-  $('signupForm').querySelector('.auth-h').insertAdjacentElement('afterend', stepInfo);
+  form.querySelector('.auth-h').insertAdjacentElement('afterend', stepInfo);
+
+  // Back arrow: top left of the form
+  var back = $('suBack');
+  back.className = 'auth-back';
+  back.setAttribute('aria-label', 'Back');
+  back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  form.insertBefore(back, form.firstChild);
+
+  // Bottom row: "Sign in instead" on the left (first step only), Next on the right
+  var actions = document.createElement('div');
+  actions.className = 'auth-actions';
+  var alt = document.createElement('button');
+  alt.type = 'button';
+  alt.className = 'auth-link';
+  alt.id = 'suAlt';
+  alt.textContent = 'Sign in instead';
+  actions.appendChild(alt);
+  actions.appendChild($('suGo'));
+  form.appendChild(actions);
 
   function render() {
     STEPS.forEach(function (s, i) { s.label.classList.toggle('hidden', i !== step); });
     stepInfo.textContent = 'Step ' + (step + 1) + ' of ' + STEPS.length;
     $('suGo').querySelector('span').textContent = step === STEPS.length - 1 ? 'Create account' : 'Next';
-    $('suBack').textContent = step === 0 ? 'Already have an account? Sign in' : 'Back';
+    alt.classList.toggle('hidden', step !== 0);
   }
 
   /* ----- which part of the login box is visible ----- */
@@ -59,10 +79,11 @@
   }
   $('showSignup').addEventListener('click', function () { show('signup'); });
   $('showEmail').addEventListener('click', function () { show('email'); });
-  $('suBack').addEventListener('click', function () {
+  back.addEventListener('click', function () {
     if (step > 0) { step--; render(); $(STEPS[step].id).focus(); }
-    else show('email');
+    else show('choice');
   });
+  alt.addEventListener('click', function () { show('email'); });
   $('siCreate').addEventListener('click', function () { show('signup'); });
   $('siBack').addEventListener('click', function () { show('choice'); });
   render();
@@ -134,7 +155,7 @@
   }
 
   /* ----- create account ----- */
-  $('signupForm').addEventListener('submit', async function (ev) {
+  form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var btn = $('suGo');
     if (btn.disabled) return;
