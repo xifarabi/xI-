@@ -158,11 +158,14 @@
     if (/fetch|network|timeout/i.test(m)) return 'Could not reach the server. Check your internet and try again.';
     return m || 'Please try again.';
   }
-  function run(btn, fn) {
+  /* wait = a short loading (spinner on the button) before the step runs and the page slides */
+  function run(btn, fn, wait) {
     if (st.busy) return;
     if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
-    st.busy = true; btn.disabled = true;
-    Promise.resolve().then(fn).catch(function (e) { toast('Something Went Wrong', msg(e)); }).then(function () { st.busy = false; btn.disabled = false; });
+    st.busy = true; btn.disabled = true; btn.classList.add('ld');
+    new Promise(function (r) { setTimeout(r, wait || 0); }).then(function () { return fn(); })
+      .catch(function (e) { toast('Something Went Wrong', msg(e)); })
+      .then(function () { st.busy = false; btn.disabled = false; btn.classList.remove('ld'); });
   }
 
   var steps = {
@@ -226,11 +229,15 @@
     p.addEventListener('submit', function (e) {
       e.preventDefault();
       var n = Number(p.getAttribute('data-s'));
-      run(p.querySelector('.su-next'), steps[n]);
+      run(p.querySelector('.su-next'), steps[n], n < 4 ? 550 : 0);
     });
   });
-  root.addEventListener('input', function (e) {
+  /* the meter follows every kind of change: typing, keyboard suggestions, autofill, Bengali keyboards */
+  function onPw(e) {
     if (e.target && e.target.id === 'suPw') paintMeter(nfc(e.target.value));
+  }
+  ['input', 'keyup', 'change', 'compositionend', 'paste'].forEach(function (ev) {
+    root.addEventListener(ev, function (e) { if (ev === 'paste') setTimeout(function () { onPw(e); }, 0); else onPw(e); });
   });
   root.addEventListener('click', function (e) {
     var eye = e.target.closest('.su-eye');
