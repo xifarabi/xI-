@@ -1,7 +1,11 @@
 /* Create account: first name -> date of birth -> password -> email -> email code -> done.
    The account is created after the email step (signUp); the code from the email confirms it.
    Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
-   "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code). */
+   "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code).
+
+   Forgot password (same dialog, pages 7-10): email -> code from the email -> new password -> done.
+   Needs the Supabase "Reset password" email template to contain {{ .Token }} (the code), like the signup one.
+   The code proves the email is theirs, so after the new password is saved the person is signed in. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -64,10 +68,12 @@
   }
   function pg(n, title, sub, body, bar) {
     return '<form class="su-pg" data-s="' + n + '" novalidate><h2 class="su-t">' + title + '</h2><p class="su-u">' + sub + '</p>' + body +
-      '<div class="su-bar">' + (bar || '') + '<button type="submit" class="su-next">' + (n === 6 ? 'Go to Galaxy' : 'Next') + '</button></div></form>';
+      '<div class="su-bar">' + (bar || '') + '<button type="submit" class="su-next">' + (n === 6 || n === 10 ? 'Go to Galaxy' : 'Next') + '</button></div></form>';
   }
   var eyeBtn = '<button type="button" class="su-eye" aria-label="Show password">' + EYE + '</button>';
-  var METER = '<div class="su-m" id="suMeter" data-l="0" role="img" aria-label="Password strength"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="su-mt" id="suMeterT" aria-live="polite"></p>';
+  function meter(a, b) {
+    return '<div class="su-m" id="' + a + '" data-l="0" role="img" aria-label="Password strength"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="su-mt" id="' + b + '" aria-live="polite"></p>';
+  }
   var HTML =
     pg(1, 'Create an account', 'Enter your name',
       '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
@@ -77,13 +83,24 @@
       '<div class="su-f">' + inp('suDob', 'date', 'Date of birth', 'autocomplete="bday"') + '</div>') +
     pg(3, 'Create a password', 'Fill all 8 bars to continue',
       '<div class="su-f">' + inp('suPw', 'password', 'Password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
-      METER +
+      meter('suMeter', 'suMeterT') +
       '<div class="su-f">' + inp('suPw2', 'password', 'Confirm password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>') +
     pg(4, 'Enter your email', 'We will use it to sign you in',
       '<div class="su-f">' + inp('suEm', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code</p>') +
     pg(5, 'Verify your email', 'Enter the code we sent to <b id="suSent"></b>',
       '<div class="su-f">' + inp('suCode', 'text', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="10" spellcheck="false"') + '</div><p class="su-h"><button type="button" class="su-lk" data-act="resend">Send code again</button></p>') +
-    pg(6, 'You are all set', 'Your account is ready', '');
+    pg(6, 'You are all set', 'Your account is ready', '') +
+    /* ---- Forgot password ---- */
+    pg(7, 'Forgot password', 'Enter your email and we will send you a code',
+      '<div class="su-f">' + inp('suFe', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code</p>',
+      '<button type="button" class="su-lk" data-act="exit">Back to sign in</button>') +
+    pg(8, 'Check your email', 'Enter the code we sent to <b id="suSentF"></b>',
+      '<div class="su-f">' + inp('suFc', 'text', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="10" spellcheck="false"') + '</div><p class="su-h"><button type="button" class="su-lk" data-act="fresend">Send code again</button></p>') +
+    pg(9, 'New password', 'Fill all 8 bars to continue',
+      '<div class="su-f">' + inp('suNp', 'password', 'New password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
+      meter('suMeter2', 'suMeterT2') +
+      '<div class="su-f">' + inp('suNp2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>') +
+    pg(10, 'Password changed', 'You are signed in with your new password', '');
 
   var root = document.createElement('div');
   root.id = 'su';
@@ -93,18 +110,21 @@
   root.innerHTML = HTML;
   document.body.appendChild(root);
   var pgs = [].slice.call(root.querySelectorAll('.su-pg'));
-  var ok = document.createElement('div');
-  ok.className = 'su-ok';
-  ok.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
-  pgs[5].insertBefore(ok, pgs[5].firstChild);
+  var OK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  [5, 9].forEach(function (i) {
+    var ok = document.createElement('div');
+    ok.className = 'su-ok';
+    ok.innerHTML = OK_SVG;
+    pgs[i].insertBefore(ok, pgs[i].firstChild);
+  });
 
-  var st = { cur: 0, fn: '', ln: '', dob: '', pw: '', email: '', sent: 0, busy: false };
+  var st = { cur: 0, fn: '', ln: '', dob: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false };
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
   /* fills the 8 bars (red -> orange -> yellow -> green) and shows what to fix next */
-  function paintMeter(p) {
-    var m = $('#suMeter', root), t = $('#suMeterT', root);
+  function paintMeter(p, mid, tid) {
+    var m = $('#' + mid, root), t = $('#' + tid, root);
     if (!m || !t) return;
     var r = pwCheck(p || '');
     var score = p ? r.score : 0;
@@ -112,6 +132,14 @@
     m.setAttribute('data-l', String(score));
     m.setAttribute('aria-label', 'Password strength: ' + score + ' of 8');
     t.textContent = !p ? 'Type a password' : r.tooLong ? TOO_LONG : score === 8 ? 'Strong password' : r.hint;
+  }
+  /* the same checks for the signup password and the new password */
+  function pwProblem(a, b) {
+    var r = pwCheck(a);
+    if (r.tooLong) return TOO_LONG;
+    if (r.score < 8) return 'Fill all 8 bars first. ' + (r.hint || 'Make the password stronger') + '.';
+    if (a !== b) return 'The passwords do not match.';
+    return '';
   }
 
   /* every move goes to the right: the old page leaves to the right, the next one comes in from the left */
@@ -131,19 +159,24 @@
     st.cur = n;
     setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, 400);
   }
-  function open() {
+  /* first = 1 opens Create account, 7 opens Forgot password */
+  function open(first) {
     var h = document.querySelector('header');
     root.style.top = (h ? Math.round(h.getBoundingClientRect().bottom) : 0) + 'px';
+    root.setAttribute('aria-label', first === 7 ? 'Forgot password' : 'Create account');
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; if (i.classList.contains('pw')) i.type = 'password'; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
-    st.fn = ''; st.ln = ''; st.dob = ''; st.pw = ''; st.email = ''; st.cur = 0;
-    paintMeter('');
+    st.fn = ''; st.ln = ''; st.dob = ''; st.pw = ''; st.email = ''; st.fem = ''; st.cur = 0;
+    paintMeter('', 'suMeter', 'suMeterT');
+    paintMeter('', 'suMeter2', 'suMeterT2');
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
-    go(1);
+    go(first || 1);
   }
   function close() {
     var p = pgs[st.cur - 1];
+    /* closed after the code was accepted but before the new password was saved: do not stay signed in */
+    if (st.cur === 9) { try { client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); } catch (e) {} }
     if (p) { p.classList.remove('on'); p.classList.add('out'); }
     setTimeout(function () {
       root.classList.remove('on');
@@ -159,6 +192,7 @@
     if (/signups? not allowed|not allowed for this/i.test(m)) return 'New accounts are turned off right now.';
     if (/rate limit|too many|seconds|security purposes/i.test(m)) return 'Too many tries. Wait a moment and try again.';
     if (/provider.*(disabled|not enabled)|email.*disabled/i.test(m)) return 'Email sign-up is not turned on yet.';
+    if (/different from the old|same_password|same password/i.test(m)) return 'Choose a password you have not used before.';
     if (/fetch|network|timeout/i.test(m)) return 'Could not reach the server. Check your internet and try again.';
     return m || 'Please try again.';
   }
@@ -171,6 +205,7 @@
       .catch(function (e) { toast('Something Went Wrong', msg(e)); })
       .then(function () { st.busy = false; btn.disabled = false; btn.classList.remove('ld'); });
   }
+  function validEmail(em) { return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) && em.length <= 180; }
 
   var steps = {
     1: function () {
@@ -186,16 +221,14 @@
       go(3);
     },
     3: function () {
-      var a = nfc($('#suPw').value), b = nfc($('#suPw2').value), r = pwCheck(a);
-      if (r.tooLong) { toast('Something Went Wrong', TOO_LONG); return; }
-      if (r.score < 8) { toast('Something Went Wrong', 'Fill all 8 bars first. ' + (r.hint || 'Make the password stronger') + '.'); return; }
-      if (a !== b) { toast('Something Went Wrong', 'The passwords do not match.'); return; }
+      var a = nfc($('#suPw').value), b = nfc($('#suPw2').value), bad = pwProblem(a, b);
+      if (bad) { toast('Something Went Wrong', bad); return; }
       st.pw = a;
       go(4);
     },
     4: function () {
       var em = $('#suEm').value.trim().toLowerCase();
-      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) || em.length > 180) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
+      if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
       var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob };
       return client().then(function (c) {
         return c.auth.signUp({ email: em, password: st.pw, options: { data: meta } });
@@ -226,7 +259,42 @@
         go(6);
       });
     },
-    6: function () { window.location.replace(window.location.pathname); }
+    6: function () { window.location.replace(window.location.pathname); },
+    /* forgot password: email -> code */
+    7: function () {
+      var em = $('#suFe').value.trim().toLowerCase();
+      if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
+      return client().then(function (c) { return c.auth.resetPasswordForEmail(em); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        st.fem = em;
+        st.fsent = Date.now();
+        $('#suSentF').textContent = em;
+        go(8);
+      });
+    },
+    /* forgot password: code -> new password page */
+    8: function () {
+      var code = $('#suFc').value.replace(/\D/g, '');
+      if (code.length < 6) { toast('Something Went Wrong', 'Enter the code from your email.'); return; }
+      return client().then(function (c) { return c.auth.verifyOtp({ email: st.fem, token: code, type: 'recovery' }); }).then(function (r) {
+        if (r && r.error) {
+          if (/fetch|network|timeout/i.test(String(r.error.message))) throw r.error;
+          toast('Something Went Wrong', 'Wrong code. Please try again.');
+          return;
+        }
+        go(9);
+      });
+    },
+    /* forgot password: save the new password */
+    9: function () {
+      var a = nfc($('#suNp').value), b = nfc($('#suNp2').value), bad = pwProblem(a, b);
+      if (bad) { toast('Something Went Wrong', bad); return; }
+      return client().then(function (c) { return c.auth.updateUser({ password: a }); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        go(10);
+      });
+    },
+    10: function () { window.location.replace(window.location.pathname); }
   };
 
   pgs.forEach(function (p) {
@@ -236,9 +304,11 @@
       run(p.querySelector('.su-next'), steps[n], n < 4 ? 550 : 0);
     });
   });
-  /* the meter follows every kind of change: typing, keyboard suggestions, autofill, Bengali keyboards */
+  /* the meters follow every kind of change: typing, keyboard suggestions, autofill, Bengali keyboards */
   function onPw(e) {
-    if (e.target && e.target.id === 'suPw') paintMeter(nfc(e.target.value));
+    var id = e.target && e.target.id;
+    if (id === 'suPw') paintMeter(nfc(e.target.value), 'suMeter', 'suMeterT');
+    else if (id === 'suNp') paintMeter(nfc(e.target.value), 'suMeter2', 'suMeterT2');
   }
   ['input', 'keyup', 'change', 'compositionend', 'paste'].forEach(function (ev) {
     root.addEventListener(ev, function (e) { if (ev === 'paste') setTimeout(function () { onPw(e); }, 0); else onPw(e); });
@@ -254,8 +324,9 @@
     }
     var a = e.target.closest('[data-act]');
     if (!a) return;
-    if (a.getAttribute('data-act') === 'exit') close();
-    else if (a.getAttribute('data-act') === 'resend') {
+    var act = a.getAttribute('data-act');
+    if (act === 'exit') close();
+    else if (act === 'resend') {
       if (Date.now() - st.sent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
       run(a, function () {
         return client().then(function (c) { return c.auth.resend({ type: 'signup', email: st.email }); }).then(function (r) {
@@ -264,18 +335,35 @@
           toast('Code Sent', 'We sent you a new code.', 'ok');
         });
       });
+    } else if (act === 'fresend') {
+      if (Date.now() - st.fsent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
+      run(a, function () {
+        return client().then(function (c) { return c.auth.resetPasswordForEmail(st.fem); }).then(function (r) {
+          if (r && r.error) throw r.error;
+          st.fsent = Date.now();
+          toast('Code Sent', 'We sent you a new code.', 'ok');
+        });
+      });
     }
   });
 
-  /* entry on the login page: bottom right corner of the page */
+  /* entries on the login page, bottom right corner: "Forgot password?" above "Create account" */
   var login = document.getElementById('login') || document.getElementById('authChoice');
   if (login) {
+    var f = document.createElement('p');
+    f.className = 'su-entry su-fp';
+    f.innerHTML = '<button type="button" class="su-lk">Forgot password?</button>';
+    f.querySelector('button').addEventListener('click', function () {
+      if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
+      open(7);
+    });
+    login.appendChild(f);
     var p = document.createElement('p');
     p.className = 'su-entry';
     p.innerHTML = 'New to Galaxy? <button type="button" class="su-lk">Create account</button>';
     p.querySelector('button').addEventListener('click', function () {
       if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
-      open();
+      open(1);
     });
     login.appendChild(p);
   }
