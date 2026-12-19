@@ -1,5 +1,6 @@
 /* Login page link (bottom right): "Already have an account?" opens this dialog on the Log in form (page 11).
    Log in form: email + password. Right under them, on the left: "Forgot password?", and a bit lower "Create account" (opens page 1).
+   The dialog covers the whole screen (no site name on top) on every page.
 
    Create account (pages 1-6): first name -> date of birth -> password -> email -> email code -> done.
    The account is created after the email step (signUp); the code from the email confirms it.
@@ -173,8 +174,6 @@
   }
   /* first = 11 opens Log in (the default), 1 opens Create account */
   function open(first) {
-    var h = document.querySelector('header');
-    root.style.top = (h ? Math.round(h.getBoundingClientRect().bottom) : 0) + 'px';
     root.setAttribute('aria-label', first === 1 ? 'Create account' : 'Log in');
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; if (i.classList.contains('pw')) i.type = 'password'; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
