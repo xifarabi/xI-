@@ -3,7 +3,9 @@
    The dialog covers the whole screen (no site name on top) on every page.
    There is no back icon: the phone's own Back button steps back (Create account / Forgot password -> Log in -> login page).
 
-   Create account (pages 1-6): first name -> date of birth -> password -> email -> email code -> done.
+   Create account (pages 1-6): first name -> birthday + gender -> password -> email -> email code -> done.
+   Page 2 has four separate boxes: day, month, year (one line) and gender (own line). Under 18 is not allowed:
+   a message slides up from the bottom.
    The account is created after the email step (signUp); the code from the email confirms it.
    Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
    "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code).
@@ -73,6 +75,19 @@
   function inp(id, type, ph, extra) {
     return '<input class="su-i' + ((extra || '').indexOf('pw') > -1 ? ' pw' : '') + '" id="' + id + '" type="' + type + '" placeholder="' + ph + '" aria-label="' + ph + '" ' + (extra || '').replace(' pw', '') + '>';
   }
+  /* a drop-down box; opts = [[value, label], ...] */
+  function sel(id, ph, opts) {
+    return '<select class="su-i su-sel" id="' + id + '" aria-label="' + ph + '" required><option value="" selected disabled hidden>' + ph + '</option>' +
+      opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>';
+  }
+  var DAYS = [], MONTHS = [], YEARS = [], MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  (function () {
+    var y, i, now = new Date().getFullYear();
+    for (i = 1; i <= 31; i++) DAYS.push([i, i]);
+    for (i = 0; i < 12; i++) MONTHS.push([i + 1, MN[i]]);
+    for (y = now; y >= 1900; y--) YEARS.push([y, y]);
+  })();
+  var GENDERS = [['male', 'Male'], ['female', 'Female'], ['other', 'Other']];
   function pg(n, title, sub, body, bar) {
     return '<form class="su-pg" data-s="' + n + '" novalidate><h2 class="su-t">' + title + '</h2><p class="su-u">' + sub + '</p>' + body +
       '<div class="su-bar">' + (bar || '') + '<button type="submit" class="su-next">' + (n === 6 || n === 10 ? 'Go to Galaxy' : n === 11 ? 'Log in' : 'Next') + '</button></div></form>';
@@ -85,8 +100,9 @@
     pg(1, 'Create an account', 'Enter your name',
       '<div class="su-f">' + inp('suFn', 'text', 'First name', 'autocomplete="given-name" maxlength="40"') + '</div>' +
       '<div class="su-f">' + inp('suLn', 'text', 'Last name (optional)', 'autocomplete="family-name" maxlength="40"') + '</div>') +
-    pg(2, 'Date of birth', 'Enter your birthday',
-      '<div class="su-f">' + inp('suDob', 'date', 'Date of birth', 'autocomplete="bday"') + '</div>') +
+    pg(2, 'Date of birth', 'Enter your birthday and gender',
+      '<div class="su-row"><div class="su-f">' + sel('suD', 'Day', DAYS) + '</div><div class="su-f">' + sel('suM', 'Month', MONTHS) + '</div><div class="su-f">' + sel('suY', 'Year', YEARS) + '</div></div>' +
+      '<div class="su-f">' + sel('suG', 'Gender', GENDERS) + '</div>') +
     pg(3, 'Create a password', 'Fill all 8 bars to continue',
       '<div class="su-f">' + inp('suPw', 'password', 'Password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       meter('suMeter', 'suMeterT') +
@@ -128,8 +144,20 @@
     ok.innerHTML = OK_SVG;
     pgs[i].insertBefore(ok, pgs[i].firstChild);
   });
+  /* message that slides up from the bottom */
+  var note = document.createElement('div');
+  note.className = 'su-note';
+  note.setAttribute('role', 'alert');
+  root.appendChild(note);
+  var noteT = 0;
+  function bottomMsg(t) {
+    note.textContent = t;
+    note.classList.add('on');
+    clearTimeout(noteT);
+    noteT = setTimeout(function () { note.classList.remove('on'); }, 4500);
+  }
 
-  var st = { cur: 0, fn: '', ln: '', dob: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false };
+  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false };
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
@@ -157,6 +185,7 @@
   function go(n) {
     var cur = pgs[st.cur - 1], nx = pgs[n - 1];
     if (cur === nx) return;
+    note.classList.remove('on');
     /* leaving the new-password page after the code was accepted: do not stay signed in */
     if (st.cur === 9 && n !== 10) { try { client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); } catch (e) {} }
     if (cur) {
@@ -178,8 +207,9 @@
   function open(first) {
     root.setAttribute('aria-label', first === 1 ? 'Create account' : 'Log in');
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; if (i.classList.contains('pw')) i.type = 'password'; });
+    [].forEach.call(root.querySelectorAll('select'), function (s) { s.selectedIndex = 0; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
-    st.fn = ''; st.ln = ''; st.dob = ''; st.pw = ''; st.email = ''; st.fem = ''; st.cur = 0;
+    st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.email = ''; st.fem = ''; st.cur = 0;
     paintMeter('', 'suMeter', 'suMeterT');
     paintMeter('', 'suMeter2', 'suMeterT2');
     root.classList.add('on');
@@ -190,6 +220,7 @@
   function close() {
     var p = pgs[st.cur - 1];
     if (p) { p.classList.remove('on'); p.classList.add('out'); }
+    note.classList.remove('on');
     setTimeout(function () {
       root.classList.remove('on');
       root.setAttribute('aria-hidden', 'true');
@@ -230,6 +261,7 @@
       .then(function () { st.busy = false; btn.disabled = false; btn.classList.remove('ld'); });
   }
   function validEmail(em) { return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) && em.length <= 180; }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
 
   var steps = {
     1: function () {
@@ -238,10 +270,17 @@
       st.fn = f; st.ln = l;
       go(2);
     },
+    /* birthday (day, month, year) + gender; the person must be at least 18 */
     2: function () {
-      var d = $('#suDob').value, today = new Date().toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < '1900-01-01') { toast('Something Went Wrong', 'Enter a valid date of birth.'); return; }
-      st.dob = d;
+      var d = Number($('#suD').value), m = Number($('#suM').value), y = Number($('#suY').value), g = $('#suG').value;
+      if (!d || !m || !y) { toast('Something Went Wrong', 'Choose your day, month and year.'); return; }
+      var dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { toast('Something Went Wrong', 'This date does not exist.'); return; }
+      var now = new Date();
+      if (dt > new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())) { bottomMsg('You must be at least 18 years old to create an account.'); return; }
+      if (!g) { toast('Something Went Wrong', 'Choose your gender.'); return; }
+      st.dob = y + '-' + two(m) + '-' + two(d);
+      st.gender = g;
       go(3);
     },
     3: function () {
@@ -253,7 +292,7 @@
     4: function () {
       var em = $('#suEm').value.trim().toLowerCase();
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
-      var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob };
+      var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob, gender: st.gender };
       return client().then(function (c) {
         return c.auth.signUp({ email: em, password: st.pw, options: { data: meta } });
       }).then(function (r) {
