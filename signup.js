@@ -1,4 +1,4 @@
-/* Create account (email) and sign in with email for the login page.
+/* Create account (email, one box at a time) and sign in with email for the login page.
    Uses the same Supabase client as app.js (window.GOYAME_SB).
    After a successful sign-in the page is reloaded, so the normal startup checks
    (blocked accounts, access rules, two-step MFA) run exactly like for Google / GitHub. */
@@ -12,8 +12,46 @@
 
   if (!$('signupForm') || !$('emailForm') || !$('authChoice')) return;
 
+  /* ----- create-account steps: one box per step ----- */
+  var STEPS = [
+    { id: 'suName',  title: 'What is your name?', help: 'Write your full name. This is the name other people will see on your profile.' },
+    { id: 'suDob',   title: 'Date of birth', help: 'Choose the day you were born. You must be at least ' + MIN_AGE + ' years old to create an account.' },
+    { id: 'suEmail', title: 'Your email', help: 'You will use this email to sign in. We may send a confirmation link to it.' },
+    { id: 'suPw',    title: 'Create a password', help: 'Use at least 8 characters. You will need this password every time you sign in with your email.' }
+  ];
+  var step = 0;
+
+  // one password box is enough: remove the "confirm password" box
+  var pw2 = $('suPw2');
+  if (pw2 && pw2.closest('label')) pw2.closest('label').remove();
+
+  // put a big title and a short explanation above each box
+  STEPS.forEach(function (s) {
+    var label = $(s.id).closest('label');
+    s.label = label;
+    var span = label.querySelector('span');
+    span.className = 'auth-t';
+    span.textContent = s.title;
+    var d = document.createElement('small');
+    d.className = 'auth-d';
+    d.textContent = s.help;
+    span.insertAdjacentElement('afterend', d);
+  });
+  var stepInfo = document.createElement('div');
+  stepInfo.className = 'auth-step';
+  stepInfo.setAttribute('aria-live', 'polite');
+  $('signupForm').querySelector('.auth-h').insertAdjacentElement('afterend', stepInfo);
+
+  function render() {
+    STEPS.forEach(function (s, i) { s.label.classList.toggle('hidden', i !== step); });
+    stepInfo.textContent = 'Step ' + (step + 1) + ' of ' + STEPS.length;
+    $('suGo').querySelector('span').textContent = step === STEPS.length - 1 ? 'Create account' : 'Next';
+    $('suBack').textContent = step === 0 ? 'Already have an account? Sign in' : 'Back';
+  }
+
   /* ----- which part of the login box is visible ----- */
   function show(mode) {
+    if (mode === 'signup') { step = 0; render(); }
     $('authChoice').classList.toggle('hidden', mode !== 'choice');
     $('signupForm').classList.toggle('hidden', mode !== 'signup');
     $('emailForm').classList.toggle('hidden', mode !== 'email');
@@ -21,9 +59,13 @@
   }
   $('showSignup').addEventListener('click', function () { show('signup'); });
   $('showEmail').addEventListener('click', function () { show('email'); });
-  $('suBack').addEventListener('click', function () { show('email'); });
+  $('suBack').addEventListener('click', function () {
+    if (step > 0) { step--; render(); $(STEPS[step].id).focus(); }
+    else show('email');
+  });
   $('siCreate').addEventListener('click', function () { show('signup'); });
   $('siBack').addEventListener('click', function () { show('choice'); });
+  render();
 
   /* ----- helpers ----- */
   function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -54,6 +96,24 @@
   }
   function busy(btn, on) { btn.disabled = on; btn.classList.toggle('loading', on); }
 
+  // returns a message if the box of this step is not filled in correctly, otherwise ''
+  function check(i) {
+    var id = STEPS[i].id, v = $(id).value;
+    if (id === 'suName') {
+      if (v.trim().replace(/\s+/g, ' ').length < 2) return 'Please enter your full name.';
+    } else if (id === 'suDob') {
+      var dob = parseDob(v);
+      if (!dob || dob.y < 1900) return 'Please choose your date of birth.';
+      if (ageOf(dob) < 0) return 'Your date of birth cannot be in the future.';
+      if (ageOf(dob) < MIN_AGE) return 'You must be at least ' + MIN_AGE + ' years old to create an account.';
+    } else if (id === 'suEmail') {
+      if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(v.trim())) return 'Please enter a valid email address.';
+    } else if (id === 'suPw') {
+      if (v.length < 8) return 'Your password must be at least 8 characters.';
+    }
+    return '';
+  }
+
   function signupMsg(e) {
     var m = String((e && e.message) || '');
     if (/already (been )?registered|already exists/i.test(m)) return 'This email already has an account. Please sign in.';
@@ -79,22 +139,25 @@
     var btn = $('suGo');
     if (btn.disabled) return;
 
+    // "Next": check this box, then show the next one
+    var problem = check(step);
+    if (problem) { toast('Check Your Details', problem, 'err'); return; }
+    if (step < STEPS.length - 1) {
+      step++;
+      render();
+      $(STEPS[step].id).focus();
+      return;
+    }
+
+    // last step: check everything once more, then create the account
+    for (var i = 0; i < STEPS.length; i++) {
+      var p = check(i);
+      if (p) { step = i; render(); toast('Check Your Details', p, 'err'); return; }
+    }
     var name = $('suName').value.trim().replace(/\s+/g, ' ');
     var dobStr = $('suDob').value;
-    var dob = parseDob(dobStr);
     var email = $('suEmail').value.trim();
     var pw = $('suPw').value;
-    var pw2 = $('suPw2').value;
-
-    var problem = '';
-    if (name.length < 2) problem = 'Please enter your full name.';
-    else if (!dob || dob.y < 1900) problem = 'Please choose your date of birth.';
-    else if (ageOf(dob) < 0) problem = 'Your date of birth cannot be in the future.';
-    else if (ageOf(dob) < MIN_AGE) problem = 'You must be at least ' + MIN_AGE + ' years old to create an account.';
-    else if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)) problem = 'Please enter a valid email address.';
-    else if (pw.length < 8) problem = 'Your password must be at least 8 characters.';
-    else if (pw !== pw2) problem = 'The two passwords are not the same.';
-    if (problem) { toast('Check Your Details', problem, 'err'); return; }
 
     if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.', 'err'); return; }
     if (limited()) return;
@@ -127,7 +190,7 @@
       }
       toast('Check Your Email', 'We sent a link to ' + email + '. Open it to finish creating your account, then sign in.', 'inf');
       $('siEmail').value = email;
-      $('suPw').value = ''; $('suPw2').value = '';
+      $('suPw').value = '';
       show('email');
     } catch (err) {
       toast('Something Went Wrong', signupMsg(err), 'err');
