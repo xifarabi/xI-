@@ -1,5 +1,7 @@
 /* ===== Create account (opens from the login page, slides between steps) ===== */
-#su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000; }
+/* Bengali (and other scripts) fall back to a system font that has the letters */
+#su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
+  font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
 #su.on { display: block; }
 .su-pg {
   position: absolute; inset: 0; display: flex; flex-direction: column;
@@ -10,8 +12,8 @@
 .su-pg.on { visibility: visible; transform: none; }
 .su-pg.out { visibility: visible; transform: translateX(100%); }
 .su-pg.nt { transition: none; }
-.su-t { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #fff; line-height: 1.25; }
-.su-u { margin: 0 0 20px; font-size: 15px; color: #a8a8a8; line-height: 1.4; word-break: break-word; }
+.su-t { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #fff; line-height: 1.35; }
+.su-u { margin: 0 0 20px; font-size: 15px; color: #a8a8a8; line-height: 1.5; word-break: break-word; }
 .su-u b { font-weight: 400; color: #e2e2e2; }
 .su-f { position: relative; margin-bottom: 14px; }
 .su-i {
@@ -30,6 +32,18 @@
 }
 .su-eye svg { width: 22px; height: 22px; pointer-events: none; }
 .su-h { margin: -4px 0 0; text-align: left; font-size: 14px; color: #a8a8a8; }
+
+/* Password strength meter: 8 bars, all 8 green = password accepted */
+.su-m { display: flex; gap: 5px; height: 6px; margin: -2px 0 8px; }
+.su-m i { flex: 1; border-radius: 3px; background: #3a3a3a; transition: background-color .25s ease; }
+.su-m[data-l="1"] i.on, .su-m[data-l="2"] i.on { background: #ff453a; }
+.su-m[data-l="3"] i.on, .su-m[data-l="4"] i.on { background: #ff9f0a; }
+.su-m[data-l="5"] i.on, .su-m[data-l="6"] i.on { background: #ffd60a; }
+.su-m[data-l="7"] i.on { background: #a3d84a; }
+.su-m[data-l="8"] i.on { background: #34c759; }
+.su-mt { min-height: 21px; margin: 0 0 14px; text-align: left; font-size: 14px; line-height: 1.5; color: #a8a8a8; }
+.su-m[data-l="8"] + .su-mt { color: #34c759; }
+
 .su-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
 .su-pg .su-lk, .su-entry .su-lk {
   width: auto; padding: 8px 2px; border: 0; border-radius: 6px; background: none; box-shadow: none;
@@ -47,6 +61,13 @@
   border: 1.5px solid #fff; border-radius: 50%;
 }
 .su-ok svg { width: 34px; height: 34px; }
+
+/* "Create account" link: bottom right corner of the login page */
+#login { padding-bottom: 60px; }
 .su-entry { margin-top: 20px; font-size: 15px; color: #a8a8a8; }
+#login > .su-entry {
+  position: absolute; z-index: 2; margin: 0; text-align: right;
+  right: max(20px, env(safe-area-inset-right, 0px)); bottom: 12px;
+}
 .su-entry .su-lk { font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .su-pg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .su-pg { transition: none; } .su-m i { transition: none; } }
