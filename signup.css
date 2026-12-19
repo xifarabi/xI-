@@ -1,0 +1,52 @@
+/* ===== Create account (opens from the login page, slides between steps) ===== */
+#su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000; }
+#su.on { display: block; }
+.su-pg {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: 12px max(20px, calc((100% - 420px) / 2)) 18px;
+  text-align: center; visibility: hidden; transform: translateX(-100%);
+  transition: transform .38s var(--ease); will-change: transform;
+}
+.su-pg.on { visibility: visible; transform: none; }
+.su-pg.out { visibility: visible; transform: translateX(100%); }
+.su-pg.nt { transition: none; }
+.su-t { margin: 0 0 3px; font-size: 20px; font-weight: 700; color: #fff; line-height: 1.25; }
+.su-u { margin: 0 0 16px; font-size: 12px; color: #9a9a9a; line-height: 1.35; word-break: break-word; }
+.su-u b { font-weight: 400; color: #d6d6d6; }
+.su-f { position: relative; margin-bottom: 12px; }
+.su-i {
+  display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #4a4a4a; border-radius: 8px;
+  outline: 0; background: transparent; color: #fff; font: inherit; font-size: 14px; text-align: left;
+}
+.su-i:focus { border-color: #fff; }
+.su-i::placeholder { color: #9a9a9a; }
+.su-i[type="date"] { -webkit-appearance: none; appearance: none; min-height: 48px; }
+.su-i[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.su-f .su-i.pw { padding-right: 46px; }
+.su-pg .su-eye {
+  position: absolute; top: 4px; right: 4px; display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: #9a9a9a;
+  box-shadow: none; filter: none !important;
+}
+.su-eye svg { width: 18px; height: 18px; pointer-events: none; }
+.su-h { margin: -4px 0 0; text-align: left; font-size: 10px; color: #9a9a9a; }
+.su-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
+.su-pg .su-lk, .su-entry .su-lk {
+  width: auto; padding: 6px 2px; border: 0; border-radius: 6px; background: none; box-shadow: none;
+  color: #fff; font-size: 12px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px;
+  filter: none !important;
+}
+.su-h .su-lk { padding-left: 0; font-size: 11px; }
+.su-pg .su-next {
+  width: auto; height: 40px; margin-left: auto; padding: 0 22px; border: 1px solid #fff; border-radius: 8px;
+  background: #fff; color: #111; font-size: 13px; font-weight: 700; filter: none !important;
+}
+.su-next:disabled { opacity: .6; }
+.su-ok {
+  display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 24px auto 14px;
+  border: 1.5px solid #fff; border-radius: 50%;
+}
+.su-ok svg { width: 28px; height: 28px; }
+.su-entry { margin-top: 18px; font-size: 12px; color: #9a9a9a; }
+.su-entry .su-lk { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .su-pg { transition: none; } }
