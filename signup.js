@@ -14,11 +14,13 @@
    Needs the Supabase "Reset password" email template to contain {{ .Token }} (the code), like the signup one.
    The code proves the email is theirs, so after the new password is saved the person is signed in.
 
-   Settings (side panel in the app): two rows are added under Language, "Change password" and under it "Forgot password".
-   - Forgot password opens the SAME pages 7-10 as the login page (one flow), with the person's own email filled in.
+   Settings (side panel in the app): one row is added under Language, "Change password" (there is no separate Forgot password row).
    - Change password is page 12: current password + new password (8 bars) + confirm, then page 10 ("Password changed").
      The current password is checked with a separate short-lived client, so the person's own sign-in is not touched.
-     People who signed in only with Google or GitHub have no password: they are told to use Forgot password to set one.
+     On page 12, at the bottom left (like on the login page), is "Forgot password?": it opens the SAME pages 7-10 as the
+     login page (one flow), with the person's own email already filled in. Back returns to page 12.
+   - People who signed in only with Google or GitHub have no password: "Change password" opens the Forgot password pages
+     (7-10) straight away, with their email filled in, so they can set one with the code from the email.
    These pages open above the settings panel (higher z-index). The phone's Back button / Cancel returns to the settings panel.
 
    Bot check (Cloudflare Turnstile): sign up, log in, forgot password and "send code again" send a Turnstile token
@@ -140,13 +142,14 @@
       '<div class="su-f">' + inp('suLe', 'email', 'Email', 'inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div>' +
       '<div class="su-f">' + inp('suLp', 'password', 'Password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>',
       '<div class="su-lc"><button type="button" class="su-lk" data-act="forgot">Forgot password?</button><button type="button" class="su-lk" data-act="signup">Create account</button></div>') +
-    /* ---- Change password (opened from Settings): current password, new password, confirm ---- */
+    /* ---- Change password (opened from Settings): current password, new password, confirm.
+       Same layout as the login page: "Forgot password?" right under the fields on the left, Cancel a bit lower ---- */
     pg(12, 'Change password', 'Enter your current password and a new one',
       '<div class="su-f">' + inp('suCp', 'password', 'Current password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>' +
       '<div class="su-f">' + inp('suCn', 'password', 'New password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       meter('suMeter3', 'suMeterT3') +
       '<div class="su-f">' + inp('suCn2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>',
-      '<button type="button" class="su-lk" data-act="cancel">Cancel</button>');
+      '<div class="su-lc"><button type="button" class="su-lk" data-act="cpforgot">Forgot password?</button><button type="button" class="su-lk" data-act="cancel">Cancel</button></div>');
 
   var root = document.createElement('div');
   root.id = 'su';
@@ -164,8 +167,9 @@
     pgs[i].insertBefore(ok, pgs[i].firstChild);
   });
 
-  /* app = true while the dialog was opened from the Settings panel (the person is already signed in) */
-  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false };
+  /* app = true while the dialog was opened from the Settings panel (the person is already signed in)
+     fromCp = true while the Forgot password pages were opened from the Change password page (Back returns there) */
+  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false, fromCp: false };
   /* every message (wrong password, under 18, wrong code ...) uses the site notification that slides up from the bottom */
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
@@ -286,6 +290,7 @@
      app = true when opened from the Settings panel: the dialog then sits above that panel. */
   function open(first, app) {
     st.app = !!app;
+    st.fromCp = false;
     root.style.zIndex = app ? '5000' : '';
     root.setAttribute('aria-label', first === 1 ? 'Create account' : first === 12 ? 'Change password' : first === 7 ? 'Forgot password' : 'Log in');
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; i.readOnly = false; if (i.classList.contains('pw')) i.type = 'password'; });
@@ -315,6 +320,7 @@
       st.cur = 0;
       st.pw = '';
       st.app = false;
+      st.fromCp = false;
     }, 400);
   }
   /* where the phone's Back button goes from each page (Log in closes the dialog) */
@@ -323,8 +329,8 @@
     var n = st.cur;
     if (!n || !root.classList.contains('on')) return;
     var to = BACK[n];
-    /* from Settings, the first Forgot password page goes straight back to the settings panel */
-    if (st.app && n === 7) to = 0;
+    /* from Settings, the first Forgot password page goes back to Change password (if it was opened from there) or to the settings panel */
+    if (st.app && n === 7) to = st.fromCp ? 12 : 0;
     /* the "all set" pages have no way back */
     if (n === 6 || n === 10) { push(); return; }
     if (to) { push(); go(to); } else close();
@@ -358,6 +364,12 @@
     return client().then(function (c) { return c.auth.getSession(); }).then(function (r) {
       return (r && r.data && r.data.session && r.data.session.user) || null;
     });
+  }
+  /* puts the signed-in person's own email in the Forgot password box (it cannot be changed) */
+  function fillOwnEmail(u) {
+    var f = $('#suFe');
+    f.value = u.email;
+    f.readOnly = true;
   }
 
   var steps = {
@@ -533,6 +545,16 @@
     else if (act === 'tologin') go(11);
     else if (act === 'forgot') go(7);
     else if (act === 'signup') go(1);
+    else if (act === 'cpforgot') {
+      /* "Forgot password?" on the Change password page: the same pages 7-10, with the person's own email filled in */
+      if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
+      me().then(function (u) {
+        if (!u || !u.email) { toast('Something Went Wrong', 'Please log out and log in again.'); return; }
+        fillOwnEmail(u);
+        st.fromCp = true;
+        go(7);
+      }).catch(function (x) { toast('Something Went Wrong', msg(x)); });
+    }
     else if (act === 'resend') {
       if (Date.now() - st.sent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
       run(a, function () {
@@ -567,15 +589,13 @@
     login.appendChild(p);
   }
 
-  /* ---- Settings panel: "Change password" and, right under it, "Forgot password" (added under Language) ---- */
+  /* ---- Settings panel: one row, "Change password" (added under Language). Forgot password is inside it. ---- */
   var spBody = $('.sp-body'), langWrap = document.getElementById('langWrap');
   if (spBody) {
     var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
-    var KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/></svg>';
     var rows = document.createElement('div');
     rows.innerHTML =
-      '<button type="button" class="sp-row" id="spChangePw">' + LOCK + '<span class="sp-label">Change password</span></button>' +
-      '<button type="button" class="sp-row" id="spForgotPw">' + KEY + '<span class="sp-label">Forgot password</span></button>';
+      '<button type="button" class="sp-row" id="spChangePw">' + LOCK + '<span class="sp-label">Change password</span></button>';
     if (langWrap && langWrap.parentNode === spBody) spBody.insertBefore(rows, langWrap.nextSibling);
     else spBody.appendChild(rows);
 
@@ -585,21 +605,14 @@
         if (!u) { toast('Something Went Wrong', 'Please log out and log in again.'); return; }
         var prov = (u.app_metadata && u.app_metadata.providers) || [];
         if (prov.indexOf('email') < 0) {
-          toast('Change Password', 'You sign in with Google or GitHub, so there is no password to change. Use Forgot password to set one.', 'inf');
+          /* signed in only with Google or GitHub: there is no password yet, so go straight to the code pages to set one */
+          if (!u.email) { toast('Something Went Wrong', 'Please log out and log in again.'); return; }
+          open(7, true);
+          fillOwnEmail(u);
+          toast('Set a Password', 'You sign in with Google or GitHub, so there is no password yet. We will email you a code to set one.', 'inf');
           return;
         }
         open(12, true);
-      }).catch(function (e) { toast('Something Went Wrong', msg(e)); });
-    });
-    document.getElementById('spForgotPw').addEventListener('click', function () {
-      if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
-      me().then(function (u) {
-        if (!u || !u.email) { toast('Something Went Wrong', 'Please log out and log in again.'); return; }
-        /* the same pages 7-10 as the login page, with the person's own email already filled in */
-        open(7, true);
-        var f = $('#suFe');
-        f.value = u.email;
-        f.readOnly = true;
       }).catch(function (e) { toast('Something Went Wrong', msg(e)); });
     });
   }
