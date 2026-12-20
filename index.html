@@ -35,8 +35,8 @@ body.in-app:not(.mfa-ok) .sr-tab{visibility:hidden!important}
 html.mfl-on body:not(.in-app) header,html.mfl-on body:not(.in-app) footer,html.mfl-on body:not(.in-app) #galaxyBg{visibility:hidden!important}
 /* Behind the code box the login page stays blank (no site name) */
 body:has(.mfs) #login,body:has(.mfs) #galaxyBg,body:has(.mfs) header{visibility:hidden!important}
-/* Logo: the xl wordmark (an x and a slightly taller l). Its box has the same shape as the wordmark (52 wide, 40 tall). */
-.xl{aspect-ratio:52/40;cursor:default;touch-action:auto}
+/* Logo: the xl wordmark (an x and a taller l). Its box has the same shape as the wordmark (48 wide, 48 tall). */
+.xl{aspect-ratio:48/48;cursor:default;touch-action:auto}
 </style>
 <script>
 /* From the very first paint: if a saved sign-in exists (or we just came back from GitHub/Google), show nothing but the loader */
@@ -174,13 +174,14 @@ try{
 <footer>© 2026 Galaxy. All Rights Reserved.</footer>
 
 <script>
-/* Logo: the xl wordmark (white, flat tips): an x and an l that stands a little taller than the x.
+/* Logo: the xl wordmark (white, flat tips): an x and an l that stands taller than the x.
    The l is the full height of the logo box; the x is shorter and sits on the same baseline.
-   The height comes from data-size (scaled 62/98, then x1.15 so the x keeps about the size the old X had).
+   The gap between the x and the l is 3.8 units, the l is 8 units taller than before, and both strokes are 9 units thick.
+   The height comes from data-size (scaled 62/98, then x1.38 so the x keeps its size while the l grows).
    The attribute is data-size, not data-h, so the old moon code in app.js sees nothing to draw. */
 document.querySelectorAll('.xl[data-size]').forEach(function(h,i){
-  h.style.setProperty('--h',(parseFloat(h.getAttribute('data-size'))*62/98*1.15)+'px');
-  h.innerHTML='<svg viewBox="2 8 52 40" aria-hidden="true"><defs><clipPath id="xc'+i+'"><rect x="0" y="14" width="40" height="34"/></clipPath></defs><g clip-path="url(#xc'+i+')" stroke="#fff" stroke-width="9" fill="none"><line x1="-1.2" y1="2" x2="41.4" y2="60"/><line x1="41.4" y1="2" x2="-1.2" y2="60"/></g><rect x="45" y="8" width="9" height="40" fill="#fff"/></svg>';
+  h.style.setProperty('--h',(parseFloat(h.getAttribute('data-size'))*62/98*1.38)+'px');
+  h.innerHTML='<svg viewBox="2 0 48 48" aria-hidden="true"><defs><clipPath id="xc'+i+'"><rect x="0" y="14" width="40" height="34"/></clipPath></defs><g clip-path="url(#xc'+i+')" stroke="#fff" stroke-width="9" fill="none"><line x1="-1.2" y1="2" x2="41.4" y2="60"/><line x1="41.4" y1="2" x2="-1.2" y2="60"/></g><rect x="41" y="0" width="9" height="48" fill="#fff"/></svg>';
 });
 </script>
 <script src="/config.js"></script>
