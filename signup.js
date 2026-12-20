@@ -14,6 +14,10 @@
    Needs the Supabase "Reset password" email template to contain {{ .Token }} (the code), like the signup one.
    The code proves the email is theirs, so after the new password is saved the person is signed in.
 
+   Bot check (Cloudflare Turnstile): sign up, log in, forgot password and "send code again" first get a Turnstile token
+   and send it to Supabase (captchaToken). The Site key below is public. The Secret key is NOT in this file and must never
+   be put on GitHub: it only goes into Supabase (Authentication > Attack Protection > Captcha protection > Turnstile).
+
    After a good login the page reloads; app.js sees the saved session and opens the app (same as Google / GitHub). */
 (function () {
   'use strict';
@@ -150,6 +154,57 @@
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
+  /* ---- Cloudflare Turnstile (bot check) ----
+     The check is invisible; a small box shows above the buttons only if Cloudflare wants the person to tap.
+     If the check cannot run (blocked, offline, wrong key), no token is sent and Supabase decides:
+     with Captcha protection off the action works, with it on Supabase refuses it. */
+  var TS_KEY = '0x4AAAAAAG4XGeryDBVumm0d';
+  var tsBox = document.createElement('div');
+  tsBox.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:5';
+  root.appendChild(tsBox);
+  var tsLoad = null;
+  function tsScript() {
+    if (window.turnstile) return Promise.resolve();
+    if (tsLoad) return tsLoad;
+    tsLoad = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = function () { res(); };
+      s.onerror = function () { tsLoad = null; rej(new Error('script')); };
+      document.head.appendChild(s);
+    });
+    return tsLoad;
+  }
+  function captcha() {
+    return tsScript().then(function () {
+      return new Promise(function (res) {
+        var id = null, done = false, timer = 0;
+        function end(tok) {
+          if (done) return;
+          done = true; clearTimeout(timer);
+          try { if (id !== null) window.turnstile.remove(id); } catch (e) {}
+          tsBox.innerHTML = '';
+          res(tok || '');
+        }
+        timer = setTimeout(function () { end(''); }, 40000);
+        try {
+          id = window.turnstile.render(tsBox, {
+            sitekey: TS_KEY, theme: 'dark', appearance: 'interaction-only',
+            callback: function (t) { end(t); },
+            'error-callback': function () { end(''); return true; }
+          });
+        } catch (e) { end(''); }
+      });
+    }).catch(function () { return ''; });
+  }
+  /* gets a fresh token (each one works once), then runs fn(supabaseClient, token) */
+  function withCap(fn) {
+    return captcha().then(function (tok) {
+      return client().then(function (c) { return fn(c, tok || undefined); });
+    });
+  }
+
   /* fills the 8 bars (red -> orange -> yellow -> green) and shows what to fix next */
   function paintMeter(p, mid, tid) {
     var m = $('#' + mid, root), t = $('#' + tid, root);
@@ -229,6 +284,7 @@
 
   function msg(e) {
     var m = String((e && e.message) || '');
+    if (/captcha/i.test(m)) return 'The security check failed. Please try again.';
     if (/invalid login credentials/i.test(m)) return 'Wrong email or password.';
     if (/email not confirmed/i.test(m)) return 'Your email is not confirmed yet. Check your inbox for the code.';
     if (/signups? not allowed|not allowed for this/i.test(m)) return 'New accounts are turned off right now.';
@@ -280,8 +336,8 @@
       var em = $('#suEm').value.trim().toLowerCase();
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
       var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob, gender: st.gender };
-      return client().then(function (c) {
-        return c.auth.signUp({ email: em, password: st.pw, options: { data: meta } });
+      return withCap(function (c, tok) {
+        return c.auth.signUp({ email: em, password: st.pw, options: { data: meta, captchaToken: tok } });
       }).then(function (r) {
         if (r && r.error) throw r.error;
         var u = r && r.data && r.data.user;
@@ -314,7 +370,7 @@
     7: function () {
       var em = $('#suFe').value.trim().toLowerCase();
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
-      return client().then(function (c) { return c.auth.resetPasswordForEmail(em); }).then(function (r) {
+      return withCap(function (c, tok) { return c.auth.resetPasswordForEmail(em, { captchaToken: tok }); }).then(function (r) {
         if (r && r.error) throw r.error;
         st.fem = em;
         st.fsent = Date.now();
@@ -350,7 +406,7 @@
       var em = $('#suLe').value.trim().toLowerCase(), pw = nfc($('#suLp').value);
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
       if (!pw) { toast('Something Went Wrong', 'Enter your password.'); return; }
-      return client().then(function (c) { return c.auth.signInWithPassword({ email: em, password: pw }); }).then(function (r) {
+      return withCap(function (c, tok) { return c.auth.signInWithPassword({ email: em, password: pw, options: { captchaToken: tok } }); }).then(function (r) {
         if (r && r.error) throw r.error;
         /* the session is saved; reloading lets app.js check access and open the app */
         window.location.replace(window.location.pathname);
@@ -392,7 +448,7 @@
     else if (act === 'resend') {
       if (Date.now() - st.sent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
       run(a, function () {
-        return client().then(function (c) { return c.auth.resend({ type: 'signup', email: st.email }); }).then(function (r) {
+        return withCap(function (c, tok) { return c.auth.resend({ type: 'signup', email: st.email, options: { captchaToken: tok } }); }).then(function (r) {
           if (r && r.error) throw r.error;
           st.sent = Date.now();
           toast('Code Sent', 'We sent you a new code.', 'ok');
@@ -401,7 +457,7 @@
     } else if (act === 'fresend') {
       if (Date.now() - st.fsent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
       run(a, function () {
-        return client().then(function (c) { return c.auth.resetPasswordForEmail(st.fem); }).then(function (r) {
+        return withCap(function (c, tok) { return c.auth.resetPasswordForEmail(st.fem, { captchaToken: tok }); }).then(function (r) {
           if (r && r.error) throw r.error;
           st.fsent = Date.now();
           toast('Code Sent', 'We sent you a new code.', 'ok');
