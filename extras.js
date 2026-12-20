@@ -21,12 +21,16 @@
 
 /* Security (authenticator app) lives in mfa.js, loaded from index.html */
 
-/* The full-screen loader (blur + chasing dots, the last block of this file) shows ONLY when there is a problem:
+/* The full-screen loader (blur + chasing dots, the last block of this file) is tied to the DATABASE (Supabase).
+   It shows ONLY when there is a problem with it:
+     - any database request (sign-in check, data, saving, uploads, MFA ...) that waits longer than 2.5 seconds
+       (1.2 seconds for things the person just asked for: saving, deleting, editing, uploads, MFA steps, backup codes)
+     - a database request that fails (no answer, or a server error 5xx): the loader stays until a request works again
      - a slow connection (the "Slow connection" pill is up)
-     - requests that wait long on the server (saving, deleting, editing, uploads, MFA steps, backup codes)
+   While it shows, the screen is blurred and cannot be tapped, so people wait instead of rushing.
    It does NOT show for normal things: opening the site, signing in, or moving from one page to another.
    It blurs whatever page the person is on at that moment (login, home, search, profile, chat); no page is forced behind it.
-   Anything can ask for it with   window.gxBusy('some-key', true [, delayMs])   and later   window.gxBusy('some-key', false).
+   Anything can also ask for it with   window.gxBusy('some-key', true [, delayMs])   and later   window.gxBusy('some-key', false).
    It stays on while at least one key is on, and every key lets go by itself after 25 seconds.
    The small "Please Wait" box that rises from the bottom (before signing in, saving, uploading) is NOT part of this:
    it stays exactly as it was. */
@@ -74,9 +78,10 @@
   }
   if(pill)new MutationObserver(netSync).observe(pill,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true});
 
-  /* 2) requests that wait long on the server (only things the person just asked for; background refreshes never block) */
+  /* 2) the database (Supabase): every request to it is watched */
   var SB=(window.GX_CONFIG&&window.GX_CONFIG.SB_URL)||'';
   var FG_RPC={goyame_backup_status:1,goyame_backup_generate:1,goyame_backup_use:1,goyame_socials_set:1,goyame_chat_clear:1,goyame_msg_edit:1,goyame_msg_delete:1,goyame_msg_hide:1};
+  /* things the person just asked for: the loader comes sooner (1.2 s) */
   function isFg(url,method){
     if(!SB||url.indexOf(SB)!==0)return false;
     var p=url.slice(SB.length), m=p.match(/^\/rest\/v1\/rpc\/(\w+)/);
@@ -86,14 +91,30 @@
     if(/^\/auth\/v1\/user/.test(p))return method!=='GET'||!!document.querySelector('.mfa:not([hidden])');
     return false;
   }
+  /* every request to the database counts, except pictures / voice messages / files being downloaded (they can be big and slow) */
+  function isDb(url,method){
+    if(!SB||url.indexOf(SB)!==0)return false;
+    if(/^\/storage\/v1\//.test(url.slice(SB.length))&&method==='GET')return false;
+    return true;
+  }
   var nativeFetch=window.fetch, seq=0;
   if(nativeFetch){
     window.fetch=function(input,init){
       var url=String((input&&input.url)||input||''), method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
-      var key=null;
-      try{if(isFg(url,method)){key='f'+(++seq);window.gxBusy(key,true,1200)}}catch(e){key=null}
+      var key=null, db=false;
+      try{
+        db=isDb(url,method);
+        if(db){key='f'+(++seq);window.gxBusy(key,true,isFg(url,method)?1200:2500)}
+      }catch(e){key=null;db=false}
       function done(){if(key)window.gxBusy(key,false)}
-      return nativeFetch.apply(this,arguments).then(function(r){done();return r},function(e){done();throw e});
+      /* the database did not answer, or answered with a server error: keep the loader until a request works again */
+      function bad(){if(db&&navigator.onLine!==false)window.gxBusy('dberr',true)}
+      function good(){if(db)window.gxBusy('dberr',false)}
+      return nativeFetch.apply(this,arguments).then(function(r){
+        done();
+        if(r&&r.status>=500)bad(); else good();
+        return r;
+      },function(e){done();bad();throw e});
     };
   }
 })();
@@ -223,7 +244,7 @@
 
 /* THE loader (Windows-style ring: dots chase each other round a circle).
    It is a see-through layer that only BLURS whatever page is behind it, with the chasing dots on top.
-   It shows ONLY while something asks for it with window.gxBusy (slow connection, slow server request).
+   It shows ONLY while something asks for it with window.gxBusy (a slow or failing database request, a slow connection).
    Normal things (opening the site, signing in, moving between pages) never show it.
    The class "mfl-on" (set by the first lines of index.html) only hides the site name / background while a saved
    sign-in is being resumed, so nothing flashes. It is removed here as soon as the app or the login page is showing. */
@@ -244,7 +265,7 @@
   var reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   var running=false, t0=0;
 
-  /* only a slow connection or a slow server request turns the loader on */
+  /* only a slow / failing database request or a slow connection turns the loader on */
   function loading(){
     return body.classList.contains('gx-busy');
   }
