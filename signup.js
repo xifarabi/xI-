@@ -14,9 +14,10 @@
    Needs the Supabase "Reset password" email template to contain {{ .Token }} (the code), like the signup one.
    The code proves the email is theirs, so after the new password is saved the person is signed in.
 
-   Bot check (Cloudflare Turnstile): sign up, log in, forgot password and "send code again" first get a Turnstile token
-   and send it to Supabase (captchaToken). The Site key below is public. The Secret key is NOT in this file and must never
-   be put on GitHub: it only goes into Supabase (Authentication > Attack Protection > Captcha protection > Turnstile).
+   Bot check (Cloudflare Turnstile): sign up, log in, forgot password and "send code again" send a Turnstile token
+   to Supabase (captchaToken). The token is made in the background as soon as the dialog opens (and again right after
+   each use), so the button does not wait for the check. The Site key below is public. The Secret key is NOT in this file
+   and must never be put on GitHub: it only goes into Supabase (Authentication > Attack Protection > Captcha protection > Turnstile).
 
    After a good login the page reloads; app.js sees the saved session and opens the app (same as Google / GitHub). */
 (function () {
@@ -157,12 +158,15 @@
   /* ---- Cloudflare Turnstile (bot check) ----
      The check is invisible; a small box shows above the buttons only if Cloudflare wants the person to tap.
      If the check cannot run (blocked, offline, wrong key), no token is sent and Supabase decides:
-     with Captcha protection off the action works, with it on Supabase refuses it. */
+     with Captcha protection off the action works, with it on Supabase refuses it.
+     A token works once and lives about 5 minutes, so one is made in the background when the dialog opens
+     and a new one right after each use: pressing Log in / Next does not wait for the check. */
   var TS_KEY = '0x4AAAAAAG4XGeryDBVumm0d';
+  var TS_FRESH = 240000;
   var tsBox = document.createElement('div');
   tsBox.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:5';
   root.appendChild(tsBox);
-  var tsLoad = null;
+  var tsLoad = null, tsPre = null, tsAt = 0;
   function tsScript() {
     if (window.turnstile) return Promise.resolve();
     if (tsLoad) return tsLoad;
@@ -176,7 +180,8 @@
     });
     return tsLoad;
   }
-  function captcha() {
+  /* runs one check and gives back its token ('' if it could not be done) */
+  function captchaRun() {
     return tsScript().then(function () {
       return new Promise(function (res) {
         var id = null, done = false, timer = 0;
@@ -198,7 +203,22 @@
       });
     }).catch(function () { return ''; });
   }
-  /* gets a fresh token (each one works once), then runs fn(supabaseClient, token) */
+  /* starts a check in the background (does nothing if one is already waiting and still fresh) */
+  function tsWarm() {
+    if (tsPre && Date.now() - tsAt < TS_FRESH) return;
+    tsAt = Date.now();
+    tsPre = captchaRun();
+  }
+  /* takes the ready token (or waits for the one that is being made, or makes one now), then starts the next one */
+  function captcha() {
+    var p = (tsPre && Date.now() - tsAt < TS_FRESH) ? tsPre : captchaRun();
+    tsPre = null;
+    return p.then(function (tok) {
+      if (root.classList.contains('on')) setTimeout(tsWarm, 0);
+      return tok;
+    });
+  }
+  /* gets a token (each one works once), then runs fn(supabaseClient, token) */
   function withCap(fn) {
     return captcha().then(function (tok) {
       return client().then(function (c) { return fn(c, tok || undefined); });
@@ -259,6 +279,8 @@
     root.setAttribute('aria-hidden', 'false');
     push();
     go(first || 11);
+    /* start the bot check now, while the person is still typing */
+    tsWarm();
   }
   function close() {
     var p = pgs[st.cur - 1];
