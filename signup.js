@@ -17,8 +17,8 @@
    Settings (side panel in the app): one row is added under Language, "Change password" (there is no separate Forgot password row).
    - Change password is page 12: current password + new password (8 bars) + confirm, then page 10 ("Password changed").
      The current password is checked with a separate short-lived client, so the person's own sign-in is not touched.
-     On page 12, at the bottom left (like on the login page), is "Forgot password?": it opens the SAME pages 7-10 as the
-     login page (one flow), with the person's own email already filled in. Back returns to page 12.
+     On page 12, right under the Confirm password box (on the left, with a small gap), is "Forgot password?": it opens the
+     SAME pages 7-10 as the login page (one flow), with the person's own email already filled in. Back returns to page 12.
    - People who signed in only with Google or GitHub have no password: "Change password" opens the Forgot password pages
      (7-10) straight away, with their email filled in, so they can set one with the code from the email.
    These pages open above the settings panel (higher z-index). The phone's Back button / Cancel returns to the settings panel.
@@ -143,13 +143,14 @@
       '<div class="su-f">' + inp('suLp', 'password', 'Password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>',
       '<div class="su-lc"><button type="button" class="su-lk" data-act="forgot">Forgot password?</button><button type="button" class="su-lk" data-act="signup">Create account</button></div>') +
     /* ---- Change password (opened from Settings): current password, new password, confirm.
-       Same layout as the login page: "Forgot password?" right under the fields on the left, Cancel a bit lower ---- */
+       "Forgot password?" sits right under the Confirm password box, on the left, with a small gap; Cancel stays at the bottom ---- */
     pg(12, 'Change password', 'Enter your current password and a new one',
       '<div class="su-f">' + inp('suCp', 'password', 'Current password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>' +
       '<div class="su-f">' + inp('suCn', 'password', 'New password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       meter('suMeter3', 'suMeterT3') +
-      '<div class="su-f">' + inp('suCn2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>',
-      '<div class="su-lc"><button type="button" class="su-lk" data-act="cpforgot">Forgot password?</button><button type="button" class="su-lk" data-act="cancel">Cancel</button></div>');
+      '<div class="su-f">' + inp('suCn2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
+      '<p class="su-h" style="margin:16px 0 0;text-align:left"><button type="button" class="su-lk" data-act="cpforgot">Forgot password?</button></p>',
+      '<button type="button" class="su-lk" data-act="cancel">Cancel</button>');
 
   var root = document.createElement('div');
   root.id = 'su';
