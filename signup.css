@@ -4,14 +4,16 @@
 #su { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 60; display: none; overflow: hidden; background: #000;
   font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
 #su.on { display: block; }
+/* Slide direction: the old page leaves to the LEFT, the next page comes in from the RIGHT.
+   A page waiting for its turn sits on the right (translateX(100%)); a page that is leaving goes to the left (.out). */
 .su-pg {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   padding: max(18px, env(safe-area-inset-top, 0px)) max(20px, calc((100% - 420px) / 2)) 22px;
-  text-align: center; visibility: hidden; transform: translateX(-100%);
+  text-align: center; visibility: hidden; transform: translateX(100%);
   transition: transform .45s var(--ease); will-change: transform;
 }
 .su-pg.on { visibility: visible; transform: none; }
-.su-pg.out { visibility: visible; transform: translateX(100%); }
+.su-pg.out { visibility: visible; transform: translateX(-100%); }
 .su-pg.nt { transition: none; }
 .su-t { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #fff; line-height: 1.35; }
 .su-u { margin: 0 0 20px; font-size: 15px; color: #a8a8a8; line-height: 1.5; word-break: break-word; }
