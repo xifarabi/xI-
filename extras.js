@@ -21,10 +21,11 @@
 
 /* Security (authenticator app) lives in mfa.js, loaded from index.html */
 
-/* The full-screen loader (blur + chasing dots, the last block of this file) is used for:
-     - the sign-in check after Google / GitHub (including the two-step MFA check)
-     - network waits: a slow connection, and requests that wait long on the server
-       (saving, deleting, editing, uploads, MFA steps, backup codes)
+/* The full-screen loader (blur + chasing dots, the last block of this file) shows ONLY when there is a problem:
+     - a slow connection (the "Slow connection" pill is up)
+     - requests that wait long on the server (saving, deleting, editing, uploads, MFA steps, backup codes)
+   It does NOT show for normal things: opening the site, signing in, or moving from one page to another.
+   It blurs whatever page the person is on at that moment (login, home, search, profile, chat); no page is forced behind it.
    Anything can ask for it with   window.gxBusy('some-key', true [, delayMs])   and later   window.gxBusy('some-key', false).
    It stays on while at least one key is on, and every key lets go by itself after 25 seconds.
    The small "Please Wait" box that rises from the bottom (before signing in, saving, uploading) is NOT part of this:
@@ -56,12 +57,11 @@
     '.toast,#netPill{z-index:2147483006!important}'
     /* the old small spinner in the connection pill is gone; the loader replaces it */
     +'#netPill i{display:none!important}'
-    /* Before the app is open (sign-in check, two-step check) the login screen shows behind the loader and is blurred,
-       instead of a black page. The same goes while the code box is open: the code box sits on that same blurred
-       background. The home and search pages stay out of the way until the two-step check is passed. */
-    +'html.mfl-on body:not(.mfa-ok) #login,body:has(.mfs):not(.mfa-ok) #login{display:flex!important;visibility:visible!important}'
-    +'html.mfl-on body:not(.mfa-ok) header,html.mfl-on body:not(.mfa-ok) footer,body:has(.mfs):not(.mfa-ok) header,body:has(.mfs):not(.mfa-ok) footer{visibility:visible!important}'
-    +'html.mfl-on body:not(.mfa-ok) #success,html.mfl-on body:not(.mfa-ok) #search,body:has(.mfs):not(.mfa-ok) #success,body:has(.mfs):not(.mfa-ok) #search{display:none!important}'
+    /* Only while the two-step code box is open: the login screen shows behind it (blurred), instead of a black page.
+       The home and search pages stay out of the way until the two-step check is passed. */
+    +'body:has(.mfs):not(.mfa-ok) #login{display:flex!important;visibility:visible!important}'
+    +'body:has(.mfs):not(.mfa-ok) header,body:has(.mfs):not(.mfa-ok) footer{visibility:visible!important}'
+    +'body:has(.mfs):not(.mfa-ok) #success,body:has(.mfs):not(.mfa-ok) #search{display:none!important}'
     /* the code box background = the same blur as the loader (no dark plain page). It appears at once, so there is no sharp flash between the two. */
     +'.mfs{background:rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;opacity:1!important;transition:none!important}';
   document.head.appendChild(st);
@@ -123,8 +123,8 @@
 
 /* Refresh keeps you where you were.
    The page you are on (Home, Search, Profile, or an open chat) is remembered for this tab. After a refresh,
-   once the sign-in and the two-step check are done, that page is opened again. The loading screen stays
-   until it is open, so Home does not flash first. Logging out forgets it. */
+   once the sign-in and the two-step check are done, that page is opened again. Home and Search stay hidden
+   until it is open, so Home does not flash first (no loader is used for this). Logging out forgets it. */
 (function(){
   var KEY='gx_view', body=document.body, root=document.documentElement;
   function $(id){return document.getElementById(id)}
@@ -141,9 +141,11 @@
   window.__gxRestoring=restoring;
 
   var st=document.createElement('style');
-  st.textContent='html.gx-rest .ch-page,html.gx-rest .pf-page{transition:none!important}';
+  st.textContent='html.gx-rest .ch-page,html.gx-rest .pf-page{transition:none!important}'
+    +'html.gx-rest-hide #success,html.gx-rest-hide #search{visibility:hidden!important}';
   document.head.appendChild(st);
   if(want&&(want.v==='chat'||want.v==='profile'))root.classList.add('gx-rest');
+  if(want)root.classList.add('gx-rest-hide');
 
   function ready(){var c=body.classList;return c.contains('in-app')&&c.contains('mfa-ok')}
   function current(){
@@ -164,7 +166,8 @@
     if(done)return;
     done=true; restoring=false; window.__gxRestoring=false; want=null;
     root.classList.remove('gx-rest');
-    body.classList.add('gx-ready');   /* lets the loading screen update itself */
+    root.classList.remove('gx-rest-hide');
+    body.classList.add('gx-ready');
     track();
   }
 
@@ -194,7 +197,7 @@
   function restore(){
     if(started||done||!want||!ready())return;
     started=true;
-    setTimeout(finish,12000);   /* safety: never keep the loading screen forever */
+    setTimeout(finish,12000);   /* safety: never keep Home hidden forever */
     try{
       if(want.v==='search'){var t=$('srTab');if(t)t.click();finish()}
       else if(want.v==='profile'){var p=$('spProfile');if(p)p.click();finish()}
@@ -219,18 +222,17 @@
 })();
 
 /* THE loader (Windows-style ring: dots chase each other round a circle).
-   No black page: it is a see-through layer that only BLURS whatever is behind it, with the chasing dots on top.
-   It shows
-     - from page start while a saved sign-in is being resumed (after Google / GitHub), through the two-step (MFA)
-       check, until the code box is shown or the page is ready. The login screen is shown (blurred) behind it.
-       When the code box opens, it takes over the same blurred background (see the style block near the top).
-     - any time something asks for it with window.gxBusy (slow connection, slow server request) */
+   It is a see-through layer that only BLURS whatever page is behind it, with the chasing dots on top.
+   It shows ONLY while something asks for it with window.gxBusy (slow connection, slow server request).
+   Normal things (opening the site, signing in, moving between pages) never show it.
+   The class "mfl-on" (set by the first lines of index.html) only hides the site name / background while a saved
+   sign-in is being resumed, so nothing flashes. It is removed here as soon as the app or the login page is showing. */
 (function(){
   var root=document.documentElement, body=document.body;
   var N=5, STEP=0.15, PERIOD=2.1, TRAVEL=0.8, RAD=18;
   var st=document.createElement('style');
   st.textContent='.mfl{position:fixed;inset:0;z-index:2147483005;display:none;background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
-    +'html.mfl-on .mfl{display:block}'
+    +'html.gx-on .mfl{display:block}'
     +'.mfl i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;opacity:0;will-change:transform,opacity}';
   document.head.appendChild(st);
   var box=document.createElement('div');
@@ -242,21 +244,17 @@
   var reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   var running=false, t0=0;
 
-  function saved(){
-    try{
-      if(/[?#&](code|access_token)=/.test(location.search+location.hash))return true;
-      return Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)});
-    }catch(e){return false}
-  }
+  /* only a slow connection or a slow server request turns the loader on */
   function loading(){
-    if(body.classList.contains('gx-busy'))return true;         /* slow connection or slow server request */
-    if(document.querySelector('.mfs'))return false;            /* code box is up (it has the same blurred background) */
-    var c=body.classList;
-    if(c.contains('in-app'))return !c.contains('mfa-ok')||!!window.__gxRestoring;   /* signed in: wait for the MFA check, and for the saved page to open */
-    var login=document.getElementById('login');
-    if(login&&!login.classList.contains('hidden'))return false; /* login page is showing */
-    return saved();                                             /* resuming a saved sign-in */
+    return body.classList.contains('gx-busy');
   }
+  /* the first-paint hide ("mfl-on") ends as soon as the app or the login page is showing */
+  function resumeCheck(){
+    if(!root.classList.contains('mfl-on'))return;
+    var lg=document.getElementById('login');
+    if(body.classList.contains('in-app')||(lg&&!lg.classList.contains('hidden')))root.classList.remove('mfl-on');
+  }
+  setTimeout(function(){root.classList.remove('mfl-on')},16000);   /* safety */
 
   function draw(t){
     for(var i=0;i<N;i++){
@@ -270,14 +268,15 @@
     }
   }
   function frame(now){
-    if(!root.classList.contains('mfl-on')){running=false;return}
+    if(!root.classList.contains('gx-on')){running=false;return}
     draw((now-t0)/1000);
     requestAnimationFrame(frame);
   }
   function update(){
-    var want=loading(), has=root.classList.contains('mfl-on');
-    if(want&&!has)root.classList.add('mfl-on');
-    else if(!want&&has)root.classList.remove('mfl-on');
+    var want=loading(), has=root.classList.contains('gx-on');
+    if(want&&!has)root.classList.add('gx-on');
+    else if(!want&&has)root.classList.remove('gx-on');
+    resumeCheck();
     if(want&&!running){
       if(reduced){for(var i=0;i<N;i++){dots[i].style.opacity=1;dots[i].style.transform='translate('+(Math.cos(i*1.2566-1.5708)*RAD).toFixed(1)+'px,'+(Math.sin(i*1.2566-1.5708)*RAD).toFixed(1)+'px)'}return}
       running=true; t0=performance.now(); requestAnimationFrame(frame);
