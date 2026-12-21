@@ -1,19 +1,16 @@
 /* ===== Log in, Create account + Forgot password (open from the login page, slide between steps) ===== */
-/* They cover the whole screen, so the site name on top is not shown on any of these pages */
 /* Bengali (and other scripts) fall back to a system font that has the letters */
-#su { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 60; display: none; overflow: hidden; background: #000;
+#su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
   font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
 #su.on { display: block; }
-/* Slide direction: the old page leaves to the LEFT, the next page comes in from the RIGHT.
-   A page waiting for its turn sits on the right (translateX(100%)); a page that is leaving goes to the left (.out). */
 .su-pg {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  padding: max(18px, env(safe-area-inset-top, 0px)) max(20px, calc((100% - 420px) / 2)) 22px;
-  text-align: center; visibility: hidden; transform: translateX(100%);
+  padding: 16px max(20px, calc((100% - 420px) / 2)) 22px;
+  text-align: center; visibility: hidden; transform: translateX(-100%);
   transition: transform .45s var(--ease); will-change: transform;
 }
 .su-pg.on { visibility: visible; transform: none; }
-.su-pg.out { visibility: visible; transform: translateX(-100%); }
+.su-pg.out { visibility: visible; transform: translateX(100%); }
 .su-pg.nt { transition: none; }
 .su-t { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #fff; line-height: 1.35; }
 .su-u { margin: 0 0 20px; font-size: 15px; color: #a8a8a8; line-height: 1.5; word-break: break-word; }
@@ -25,24 +22,9 @@
 }
 .su-i:focus { border-color: #fff; }
 .su-i::placeholder { color: #a8a8a8; }
+.su-i[type="date"] { -webkit-appearance: none; appearance: none; min-height: 54px; }
+.su-i[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .su-f .su-i.pw { padding-right: 52px; }
-
-/* Birthday page: day, month, year and gender are four separate boxes, all in one line.
-   Each box is a drop-down list (select). Grey text until something is chosen. */
-.su-row { display: flex; gap: 8px; }
-.su-row .su-f { flex: 1 1 0; min-width: 0; }
-.su-row .su-f:nth-child(1) { flex-grow: .8; }
-.su-row .su-f:nth-child(2) { flex-grow: 1.2; }
-.su-row .su-f:nth-child(3) { flex-grow: 1; }
-.su-row .su-f:nth-child(4) { flex-grow: 1.2; }
-.su-sel {
-  -webkit-appearance: none; appearance: none; padding-right: 34px; cursor: pointer;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 18px;
-}
-/* four boxes share one line, so they are a little narrower: smaller text, padding and arrow */
-.su-row .su-sel { padding-left: 10px; padding-right: 24px; font-size: 15px; background-position: right 6px center; background-size: 16px; text-overflow: ellipsis; }
-.su-sel:required:invalid { color: #a8a8a8; }
-.su-sel option { color: #fff; background: #111; }
 .su-pg .su-eye {
   position: absolute; top: 5px; right: 5px; display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #a8a8a8;
@@ -87,12 +69,18 @@
 }
 .su-ok svg { width: 34px; height: 34px; }
 
-/* Log in page: no back arrow. Right under the password box, on the left: "Forgot password?" and, a bigger gap lower, "Create account". The Log in button stays at the bottom right. */
-.su-pg[data-s="11"] .su-bar { display: contents; }
-.su-pg[data-s="11"] .su-next { margin-top: auto; }
-.su-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; margin-top: -4px; }
+/* Log in page: the back arrow has its own row at the very top (never on top of the text);
+   at the bottom left "Forgot password?" and, a gap lower, "Create account" */
+.su-pg .su-back {
+  order: -1; align-self: flex-start; flex: none; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: 0 0 10px -10px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff;
+  box-shadow: none; filter: none !important;
+}
+.su-back svg { width: 24px; height: 24px; pointer-events: none; }
+.su-pg[data-s="11"] .su-bar { align-items: flex-end; }
+.su-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
 
-/* "Already have an account?": bottom right corner of the login page */
+/* "Already have an account? Log in": bottom right corner of the login page */
 #login { padding-bottom: 60px; }
 .su-entry { margin-top: 20px; font-size: 15px; color: #a8a8a8; }
 #login > .su-entry {
