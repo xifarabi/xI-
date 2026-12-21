@@ -1,4 +1,4 @@
-/* Password reset helpers (loaded last, after signup.js). Three parts:
+/* Password helpers (loaded last, after signup.js). Four parts:
 
    PART 1 - Limit for password-reset emails (per email address, counted in Supabase, so a page reload does not reset it):
    - at most 2 emails in any 60 minutes (the first one + one "Send link again"); after that the person waits
@@ -26,7 +26,12 @@
    PART 3 - Wording for the link-only email: signup.js was written for a code email, so the Forgot password pages
    (7 and 8) are changed here: no code box and no Next button on page 8, and the texts say "link" instead of "code".
    Sign-up (pages 1-6) still uses a code and is not touched. The Reset Password template in Supabase must NOT
-   be the code version: it has the Get Started button with {{ .ConfirmationURL }}. */
+   be the code version: it has the Get Started button with {{ .ConfirmationURL }}.
+
+   PART 4 - Settings > "Change password" (row made in signup.js) is shown only to people who have a password
+   (their sign-in methods include "email"). People who sign in only with Google or GitHub do not see the row at all.
+   It is hidden by default and shown once the saved session says the person has a password, so it never flashes.
+   (signup.js still has an old branch for password-less people in that row's click handler; it can no longer be reached.) */
 (function () {
   'use strict';
 
@@ -177,6 +182,26 @@
     window.showToast = w;
   }
   try { linkWording(); wrapToast(); } catch (e) {}
+
+  /* ================= PART 4: "Change password" only for people who have a password ================= */
+  function pwRow() {
+    var hideCss = document.createElement('style');
+    hideCss.textContent = '#spChangePw:not(.gx-pw){display:none!important}';
+    document.head.appendChild(hideCss);
+    function refresh() {
+      var row = document.getElementById('spChangePw');
+      if (!row) return;
+      Promise.resolve(window.GOYAME_CLIENT()).then(function (c) { return c.auth.getSession(); }).then(function (r) {
+        var u = r && r.data && r.data.session && r.data.session.user;
+        var prov = (u && u.app_metadata && u.app_metadata.providers) || [];
+        row.classList.toggle('gx-pw', prov.indexOf('email') > -1);
+      }).catch(function () { row.classList.remove('gx-pw'); });
+    }
+    var panel = document.getElementById('spPanel');
+    if (panel) new MutationObserver(refresh).observe(panel, { attributes: true, attributeFilter: ['aria-hidden', 'class'] });
+    refresh();
+  }
+  try { pwRow(); } catch (e) {}
 
   /* ================= PART 2: reset by link ================= */
   var REC = 'gx_recovery';
