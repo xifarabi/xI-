@@ -11,10 +11,10 @@
    (Settings) all follow the same limit with no change in signup.js. The wrapper also adds redirectTo (this site),
    so the link in the email comes back here. Needs this site's address in Supabase: Authentication > URL Configuration >
    Redirect URLs (https://your-site/**).
-   Timer: while the limit is running, the "Forgot password?" text (login page and Change password page) is replaced
-   by a grey countdown (mm:ss) and the link cannot be tapped. When it reaches 00:00 the text comes back
-   (or the countdown continues if the 60-minute wait starts). The end time is kept in localStorage, so a reload keeps it.
-   On the login page the timer shows only when the email box is empty or has the email the code was sent to.
+   Timer: it belongs to ONE email. After an email is typed on the login page (or for the signed-in email on the
+   Change password page), "Forgot password?" shows a small spinner while Supabase is asked about that email.
+   Blocked = a red countdown (mm:ss) that cannot be tapped. Not blocked = the normal "Forgot password?" text.
+   An empty or unfinished email never shows a timer.
 
    PART 2 - Reset by link: the reset email has a "Get Started" button (no code).
    Tapping it opens this site with #access_token=...&type=recovery in the address. Supabase turns that into a
@@ -35,18 +35,18 @@
 (function () {
   'use strict';
 
-  /* ================= PART 1: limit + grey timer ================= */
-  var KEY = 'gx_reset_wait';
-  var checking = false;
+  /* ================= PART 1: limit + red timer per email ================= */
+  var seen = Object.create(null); /* email -> { until: end of the block (0 = free), at: when it was checked, busy } */
+  var typed = '', typedAt = 0;
+  var own = '', ownAt = 0;
 
-  function store(v) {
-    try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) {}
-  }
-  function load() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && v.e && v.t ? v : null; } catch (e) { return null; }
-  }
+  try { localStorage.removeItem('gx_reset_wait'); } catch (e) {} /* the old shared timer */
+
+  function entry(em) { return seen[em] || (seen[em] = { until: 0, at: 0, busy: false }); }
   function setWait(em, sec) {
-    store({ e: em, t: Date.now() + Math.max(1, Math.ceil(sec)) * 1000 });
+    var s = entry(em);
+    s.until = sec > 0 ? Date.now() + Math.ceil(sec) * 1000 : 0;
+    s.at = Date.now();
   }
   function fmt(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60);
@@ -60,47 +60,67 @@
   }
 
   var css = document.createElement('style');
-  css.textContent = '#su .su-lk.rl-wait{color:#7a7a7a!important;cursor:default;font-variant-numeric:tabular-nums;opacity:1}';
+  css.textContent = '#su .su-lk.rl-wait{color:#ff4d4f!important;cursor:default;font-variant-numeric:tabular-nums;opacity:1}' +
+    '#su .su-lk.rl-load{cursor:default;opacity:1}' +
+    '#su .su-lk.rl-load::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;vertical-align:-1px;border:2px solid #777;border-top-color:transparent;border-radius:50%;animation:rlspin .7s linear infinite}' +
+    '@keyframes rlspin{to{transform:rotate(360deg)}}';
   document.head.appendChild(css);
 
-  function buttons() {
-    return [].slice.call(document.querySelectorAll('#su [data-act="forgot"], #su [data-act="cpforgot"]'));
-  }
-  function applies(btn, w) {
-    if (btn.getAttribute('data-act') !== 'forgot') return true;
-    var f = document.getElementById('suLe'), v = f ? f.value.trim().toLowerCase() : '';
-    return !v || v === w.e;
-  }
-  function recheck(w) {
-    checking = true;
+  function check(em) {
+    var s = entry(em);
+    if (s.busy) return;
+    s.busy = true;
     Promise.resolve(window.GOYAME_CLIENT()).then(function (c) {
-      return c.rpc('code_send_gate', { p_email: w.e, p_kind: 'recovery' });
+      return c.rpc('code_send_gate', { p_email: em, p_kind: 'recovery' });
     }).then(function (g) {
       var d = g && g.data;
-      if (d && !d.ok && Number(d.wait) > 0) setWait(w.e, Number(d.wait)); else store(null);
-    }).catch(function () { store(null); }).then(function () { checking = false; tick(); });
+      setWait(em, d && !d.ok ? Number(d.wait) || 0 : 0);
+    }).catch(function () { setWait(em, 0); /* sending checks again */ }).then(function () { s.busy = false; tick(); });
+  }
+  function loginEmail() {
+    var f = document.getElementById('suLe'), v = f ? f.value.trim().toLowerCase() : '';
+    return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(v) && v.length <= 180 ? v : '';
+  }
+  function ownEmail() {
+    if (Date.now() - ownAt > 3000) {
+      ownAt = Date.now();
+      Promise.resolve(window.GOYAME_CLIENT()).then(function (c) { return c.auth.getSession(); }).then(function (r) {
+        var u = r && r.data && r.data.session && r.data.session.user;
+        own = String((u && u.email) || '').toLowerCase();
+      }).catch(function () { own = ''; });
+    }
+    return own;
+  }
+  /* state: '' = normal, 'load' = checking, 'wait' = blocked */
+  function paint(b, state, text) {
+    if (!b.hasAttribute('data-rl-txt')) b.setAttribute('data-rl-txt', b.textContent);
+    var t = state === 'wait' ? text : b.getAttribute('data-rl-txt');
+    if (b.textContent !== t) b.textContent = t;
+    b.classList.toggle('rl-load', state === 'load');
+    b.classList.toggle('rl-wait', state === 'wait');
+    b.disabled = state !== '';
+  }
+  function update(b, em) {
+    if (!em) { paint(b, ''); return; }
+    var s = seen[em], now = Date.now();
+    /* a new email, a finished timer or an old answer: ask Supabase (wait until typing has stopped) */
+    var stale = !s || !s.at || (s.until && s.until <= now) || (!s.until && now - s.at > 20000);
+    if (stale && now - typedAt > 600) check(em);
+    if (s && s.until > now) paint(b, 'wait', fmt(s.until - now));
+    else if (!s || !s.at || s.until) paint(b, 'load');
+    else paint(b, '');
   }
   function tick() {
-    var w = load(), left = w ? w.t - Date.now() : 0;
-    buttons().forEach(function (b) {
-      var on = w && left > 0 && applies(b, w);
-      if (on) {
-        if (!b.classList.contains('rl-wait')) {
-          b.setAttribute('data-rl-txt', b.textContent);
-          b.classList.add('rl-wait');
-          b.disabled = true;
-        }
-        b.textContent = fmt(left);
-      } else if (b.classList.contains('rl-wait')) {
-        b.textContent = b.getAttribute('data-rl-txt') || 'Forgot password?';
-        b.classList.remove('rl-wait');
-        b.disabled = false;
-      }
-    });
-    if (w && left <= 0 && !checking) recheck(w);
+    var root = document.getElementById('su');
+    if (!root || !root.classList.contains('on') || !window.GOYAME_CLIENT) return;
+    var em = loginEmail();
+    if (em !== typed) { typed = em; typedAt = Date.now(); }
+    var f = root.querySelector('.su-pg.on [data-act="forgot"]');
+    if (f) update(f, em);
+    var c = root.querySelector('.su-pg.on [data-act="cpforgot"]');
+    if (c) update(c, ownEmail());
   }
-  setInterval(tick, 1000);
-  tick();
+  setInterval(tick, 250);
 
   function patch(c) {
     if (!c || !c.auth || !c.rpc || c.auth.__rl) return c;
@@ -122,7 +142,7 @@
         }
         return send(email, o).then(function (r) {
           if (r && r.error) return r;
-          /* the email was really sent: count it, then ask how long the next wait is and start the grey timer */
+          /* the email was really sent: count it, then ask how long the next wait is */
           return Promise.resolve(c.rpc('code_send_record', { p_email: em, p_kind: 'recovery' })).then(function () {
             return c.rpc('code_send_gate', { p_email: em, p_kind: 'recovery' });
           }).then(function (n) {
