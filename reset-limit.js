@@ -1,20 +1,31 @@
-/* Limit for password-reset codes (per email address, counted in Supabase, so a page reload does not reset it):
-   - at most 2 codes in any 60 minutes (the first code + one "Send code again"); after that the person waits
-     until the oldest of those two codes is 60 minutes old
-   - after a code is sent, 60 seconds must pass before the next one
-   Supabase side: table code_send_log, functions code_send_gate (check) and code_send_record (count a sent code).
+/* Password reset helpers (loaded last, after signup.js). Two parts:
+
+   PART 1 - Limit for password-reset emails (per email address, counted in Supabase, so a page reload does not reset it):
+   - at most 2 emails in any 60 minutes (the first one + one "Send code again"); after that the person waits
+     until the oldest of those two is 60 minutes old
+   - after one is sent, 60 seconds must pass before the next one
+   Supabase side: table code_send_log, functions code_send_gate (check) and code_send_record (count a sent email).
    To change the numbers, change v_max / v_window / v_cool inside code_send_gate in Supabase.
    Supabase's own per-person 60-second limit stays on as a second guard.
-   This file wraps auth.resetPasswordForEmail, so Forgot password (login page), Send code again and Change password
-   (Settings) all follow the same limit with no change in signup.js. It must load after app.js (it is loaded last).
-
+   This part wraps auth.resetPasswordForEmail, so Forgot password (login page), Send code again and Change password
+   (Settings) all follow the same limit with no change in signup.js. The wrapper also adds redirectTo (this site),
+   so the link in the email comes back here. Needs this site's address in Supabase: Authentication > URL Configuration >
+   Redirect URLs (https://your-site/**).
    Timer: while the limit is running, the "Forgot password?" text (login page and Change password page) is replaced
    by a grey countdown (mm:ss) and the link cannot be tapped. When it reaches 00:00 the text comes back
    (or the countdown continues if the 60-minute wait starts). The end time is kept in localStorage, so a reload keeps it.
-   On the login page the timer shows only when the email box is empty or has the email the code was sent to. */
+   On the login page the timer shows only when the email box is empty or has the email the code was sent to.
+
+   PART 2 - Reset by link: the email has a "Reset password" button (and the code as a second way).
+   Tapping the button opens this site with #access_token=...&type=recovery in the address. Supabase turns that into a
+   signed-in session, and the app would open straight away without asking for a new password. So when the address says
+   type=recovery, this file hides the app and opens the "New password" page (page 9 of signup.js: 8 bars, confirm box).
+   After the password is saved, "Password changed" opens, and "Go to Galaxy" reloads the site (signed in).
+   The marker is kept in sessionStorage until the password is saved, so a reload in between shows the page again. */
 (function () {
   'use strict';
 
+  /* ================= PART 1: limit + grey timer ================= */
   var KEY = 'gx_reset_wait';
   var checking = false;
 
@@ -38,7 +49,6 @@
     return 'You have already asked for the code twice. Please wait about ' + Math.ceil(sec / 60) + ' minutes and try again.';
   }
 
-  /* ---- grey countdown in place of "Forgot password?" ---- */
   var css = document.createElement('style');
   css.textContent = '#su .su-lk.rl-wait{color:#7a7a7a!important;cursor:default;font-variant-numeric:tabular-nums;opacity:1}';
   document.head.appendChild(css);
@@ -82,13 +92,16 @@
   setInterval(tick, 1000);
   tick();
 
-  /* ---- the limit itself ---- */
   function patch(c) {
     if (!c || !c.auth || !c.rpc || c.auth.__rl) return c;
     c.auth.__rl = true;
     var send = c.auth.resetPasswordForEmail.bind(c.auth);
     c.auth.resetPasswordForEmail = function (email, opts) {
       var em = String(email || '').trim().toLowerCase();
+      /* the link in the email comes back to this site */
+      var o = {};
+      for (var k in (opts || {})) o[k] = opts[k];
+      if (!o.redirectTo) o.redirectTo = window.location.origin + window.location.pathname;
       return Promise.resolve(c.rpc('code_send_gate', { p_email: em, p_kind: 'recovery' })).then(function (g) {
         if (g.error) return { data: null, error: g.error };
         var d = g.data || {};
@@ -97,9 +110,9 @@
           tick();
           return { data: null, error: new Error(waitText(Number(d.wait) || 60)) };
         }
-        return send(email, opts).then(function (r) {
+        return send(email, o).then(function (r) {
           if (r && r.error) return r;
-          /* the code was really sent: count it, then ask how long the next wait is and start the grey timer */
+          /* the email was really sent: count it, then ask how long the next wait is and start the grey timer */
           return Promise.resolve(c.rpc('code_send_record', { p_email: em, p_kind: 'recovery' })).then(function () {
             return c.rpc('code_send_gate', { p_email: em, p_kind: 'recovery' });
           }).then(function (n) {
@@ -124,4 +137,48 @@
   }
   install();
   window.addEventListener('load', install);
+
+  /* ================= PART 2: reset by link ================= */
+  var REC = 'gx_recovery';
+  function markerOn() { try { return sessionStorage.getItem(REC) === '1'; } catch (e) { return false; } }
+  function markerOff() { try { sessionStorage.removeItem(REC); } catch (e) {} }
+
+  function openNewPassword(tries) {
+    var root = document.getElementById('su');
+    var p9 = root && root.querySelector('.su-pg[data-s="9"]');
+    var p10 = root && root.querySelector('.su-pg[data-s="10"]');
+    if (!p9 || !p10) {
+      /* the sign-up dialog is not there (yet): wait a little, then give up and let the app open normally */
+      if (tries < 30) { setTimeout(function () { openNewPassword(tries + 1); }, 100); return; }
+      markerOn() && markerOff();
+      document.documentElement.classList.remove('gx-rec');
+      return;
+    }
+    root.classList.add('on');
+    root.setAttribute('aria-hidden', 'false');
+    p9.classList.remove('out');
+    void p9.offsetWidth;
+    p9.classList.add('on');
+    /* when "Password changed" opens, page 9 slides away and the marker is cleared (the app stays hidden until the reload) */
+    new MutationObserver(function () {
+      if (!p10.classList.contains('on')) return;
+      this.disconnect();
+      markerOff();
+      p9.classList.remove('on');
+      p9.classList.add('out');
+      setTimeout(function () { p9.classList.add('nt'); p9.classList.remove('out'); void p9.offsetWidth; p9.classList.remove('nt'); }, 420);
+    }).observe(p10, { attributes: true, attributeFilter: ['class'] });
+    setTimeout(function () { var i = p9.querySelector('input'); if (i) i.focus(); }, 400);
+  }
+
+  try {
+    if (/[#&]type=recovery(&|$)/.test(window.location.hash)) { try { sessionStorage.setItem(REC, '1'); } catch (e) {} }
+    if (markerOn()) {
+      var hide = document.createElement('style');
+      hide.textContent = 'html.gx-rec body>*:not(#su):not(#toast):not(script):not(style){display:none!important}';
+      document.head.appendChild(hide);
+      document.documentElement.classList.add('gx-rec');
+      openNewPassword(0);
+    }
+  } catch (e) {}
 })();
