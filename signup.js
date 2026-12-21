@@ -28,6 +28,14 @@
    each use), so the button does not wait for the check. The Site key below is public. The Secret key is NOT in this file
    and must never be put on GitHub: it only goes into Supabase (Authentication > Attack Protection > Captcha protection > Turnstile).
 
+   Steadiness fixes (sign-up):
+   - A step that gets no answer for 45 seconds stops with "Could not reach the server" and the button works again
+     (before, a slow network could leave the button spinning until the page was reloaded).
+   - Going Back from the code page and pressing Next again with the same email and password does NOT create the account
+     a second time (a second sign-up sent a new code, made the first code useless and hit Supabase's 60-second limit).
+     It just returns to the code page.
+   - "Send code again" waits 60 seconds (Supabase's own limit for one person), not 30, and says how many seconds are left.
+
    After a good login the page reloads; app.js sees the saved session and opens the app (same as Google / GitHub). */
 (function () {
   'use strict';
@@ -169,8 +177,10 @@
   });
 
   /* app = true while the dialog was opened from the Settings panel (the person is already signed in)
-     fromCp = true while the Forgot password pages were opened from the Change password page (Back returns there) */
-  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false, fromCp: false };
+     fromCp = true while the Forgot password pages were opened from the Change password page (Back returns there)
+     pwSent = the password the account was created with in this dialog (kept only in memory, cleared when the dialog closes);
+     it lets "Back, then Next" on the email page return to the code page without creating the account a second time */
+  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', pwSent: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false, fromCp: false };
   /* every message (wrong password, under 18, wrong code ...) uses the site notification that slides up from the bottom */
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
@@ -299,7 +309,7 @@
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
     var tl = root.querySelector('[data-act="tologin"]');
     if (tl) tl.textContent = app ? 'Cancel' : 'Back to log in';
-    st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.email = ''; st.fem = ''; st.cur = 0;
+    st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.pwSent = ''; st.email = ''; st.sent = 0; st.fem = ''; st.cur = 0;
     paintMeter('', 'suMeter', 'suMeterT');
     paintMeter('', 'suMeter2', 'suMeterT2');
     paintMeter('', 'suMeter3', 'suMeterT3');
@@ -320,6 +330,7 @@
       pgs.forEach(function (x) { x.classList.add('nt'); x.classList.remove('on', 'out'); void x.offsetWidth; x.classList.remove('nt'); });
       st.cur = 0;
       st.pw = '';
+      st.pwSent = '';
       st.app = false;
       st.fromCp = false;
     }, 400);
@@ -349,14 +360,21 @@
     if (/fetch|network|timeout/i.test(m)) return 'Could not reach the server. Check your internet and try again.';
     return m || 'Please try again.';
   }
-  /* wait = a short loading (spinner on the button) before the step runs and the page slides */
+  /* wait = a short loading (spinner on the button) before the step runs and the page slides.
+     If a step gets no answer for 45 seconds it stops ("timeout") so the button is never stuck spinning. */
   function run(btn, fn, wait) {
     if (st.busy) return;
     if (navigator.onLine === false) { toast('No Internet', 'Connect to the internet and try again.'); return; }
     st.busy = true; btn.disabled = true; btn.classList.add('ld');
-    new Promise(function (r) { setTimeout(r, wait || 0); }).then(function () { return fn(); })
+    var stuck = 0;
+    new Promise(function (r) { setTimeout(r, wait || 0); }).then(function () {
+      return Promise.race([
+        Promise.resolve(fn()),
+        new Promise(function (_, rej) { stuck = setTimeout(function () { rej(new Error('timeout')); }, 45000); })
+      ]);
+    })
       .catch(function (e) { toast('Something Went Wrong', msg(e)); })
-      .then(function () { st.busy = false; btn.disabled = false; btn.classList.remove('ld'); });
+      .then(function () { clearTimeout(stuck); st.busy = false; btn.disabled = false; btn.classList.remove('ld'); });
   }
   function validEmail(em) { return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(em) && em.length <= 180; }
   function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -402,6 +420,13 @@
     4: function () {
       var em = $('#suEm').value.trim().toLowerCase();
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
+      /* Back from the code page, then Next again with the same email and password: the account and its code already exist,
+         so do not sign up a second time (that would send a new code and make the first one useless) */
+      if (st.sent && st.email === em && st.pwSent && st.pwSent === st.pw) {
+        $('#suSent').textContent = em;
+        go(5);
+        return;
+      }
       var meta = { first_name: st.fn, last_name: st.ln, custom_name: (st.fn + ' ' + st.ln).trim(), birth_date: st.dob, gender: st.gender };
       return withCap(function (c, tok) {
         return c.auth.signUp({ email: em, password: st.pw, options: { data: meta, captchaToken: tok } });
@@ -413,6 +438,7 @@
           return;
         }
         st.email = em;
+        st.pwSent = st.pw;
         st.pw = '';
         st.sent = Date.now();
         if (r && r.data && r.data.session) { go(6); return; }
@@ -557,7 +583,9 @@
       }).catch(function (x) { toast('Something Went Wrong', msg(x)); });
     }
     else if (act === 'resend') {
-      if (Date.now() - st.sent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
+      /* Supabase allows one new code per person every 60 seconds, so wait the same here and say how long is left */
+      var left = Math.ceil((60000 - (Date.now() - st.sent)) / 1000);
+      if (left > 0) { toast('Please Wait', 'Wait ' + left + ' seconds before asking for a new code.', 'inf'); return; }
       run(a, function () {
         return withCap(function (c, tok) { return c.auth.resend({ type: 'signup', email: st.email, options: { captchaToken: tok } }); }).then(function (r) {
           if (r && r.error) throw r.error;
