@@ -15,3 +15,6 @@ window.GX_CONFIG = {
   TRANSLATE_API_KEY: '',
   TRANSLATE_API_URL: ''
 };
+
+/* Login page video background (see bg-video.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/bg-video.js' }));
