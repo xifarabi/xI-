@@ -4,6 +4,8 @@
 (function () {
   var API = 'https://api.github.com/repos/xifarabi/xI-/contents/';
   var KEY = 'bgVideo';
+  /* Plays at once, even if GitHub does not answer (it allows only 60 requests an hour per network). */
+  var FIRST = '/' + encodeURIComponent('Black_Hole(720P).mp4');
   var login = document.getElementById('login');
   if (!login) return;
   var video = null, src = '', asked = false;
@@ -40,7 +42,9 @@
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('aria-hidden', 'true');
+    video.preload = 'auto';
     video.addEventListener('loadeddata', update);
+    video.addEventListener('playing', update);
     video.src = url;
     document.body.appendChild(video);
     update();
@@ -49,6 +53,7 @@
   function find() {
     var saved = '';
     try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
+    play(saved || FIRST);
     fetch(API).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
@@ -59,12 +64,12 @@
       var url = f ? '/' + encodeURIComponent(f.name) + '?v=' + f.sha.slice(0, 8) : '';
       try { localStorage.setItem(KEY, url); } catch (e) {}
       play(url);
-    }).catch(function () { play(saved); });
+    }).catch(function () {});
   }
 
   new MutationObserver(update).observe(login, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', update);
-  document.addEventListener('pointerdown', update, { once: true });
+  document.addEventListener('pointerdown', update);
   update();
 })();
