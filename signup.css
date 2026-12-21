@@ -1,6 +1,6 @@
 /* ===== Log in, Create account + Forgot password (open from the login page, slide between steps) ===== */
 /* Bengali (and other scripts) fall back to a system font that has the letters */
-#su { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
+#su { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
   font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
 #su.on { display: block; }
 .su-pg {
@@ -94,3 +94,18 @@
 /* Login page: plain black without a video, clear buttons with a grey outline (here so nothing old flashes on refresh) */
 #galaxyBg { display: none !important; }
 #login .auth-btn, #login .auth-btn:hover { background: transparent; color: #fff; border: 1px solid rgba(170, 170, 170, .8); text-shadow: 0 1px 3px #000; }
+
+/* Background video (bg-video.js) stays visible behind Log in, Create account and Forgot password.
+   The login page under the dialog is hidden so the two do not overlap. */
+body.has-bgv #su { background: transparent; }
+body:has(#su.on):not(.in-app) #login,
+body:has(#su.on):not(.in-app) header,
+body:has(#su.on):not(.in-app) footer { visibility: hidden; }
+/* larger, clearer text over the video */
+#su { text-shadow: 0 1px 4px #000; }
+.su-t { font-size: 30px; }
+.su-u, .su-h, .su-mt { font-size: 17px; color: #e6e6e6; }
+.su-i { font-size: 18px; background: rgba(0, 0, 0, .45); border-color: #8a8a8a; }
+.su-i::placeholder { color: #d0d0d0; }
+.su-pg .su-lk, .su-h .su-lk { font-size: 17px; }
+.su-pg .su-next { font-size: 18px; text-shadow: none; }
