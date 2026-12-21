@@ -21,7 +21,8 @@
    signed-in session, and the app would open straight away without asking for a new password. So when the address says
    type=recovery, this file hides the app and opens the "New password" page (page 9 of signup.js: 8 bars, confirm box).
    After the password is saved, "Password changed" opens, and "Go to Galaxy" reloads the site (signed in).
-   The marker is kept in sessionStorage until the password is saved, so a reload in between shows the page again.
+   The marker is kept in localStorage until the password is saved, so a reload or another tab of this browser
+   shows the page again. It is cleared if the person is no longer signed in.
 
    PART 3 - Wording for the link-only email: signup.js was written for a code email, so the Forgot password pages
    (7 and 8) are changed here: no code box and no Next button on page 8, and the texts say "link" instead of "code".
@@ -225,8 +226,23 @@
 
   /* ================= PART 2: reset by link ================= */
   var REC = 'gx_recovery';
-  function markerOn() { try { return sessionStorage.getItem(REC) === '1'; } catch (e) { return false; } }
-  function markerOff() { try { sessionStorage.removeItem(REC); } catch (e) {} }
+  function markerOn() { try { return localStorage.getItem(REC) === '1'; } catch (e) { return false; } }
+  function markerOff() { try { localStorage.removeItem(REC); } catch (e) {} }
+
+  /* the marker only counts while someone is signed in: after a sign-out the normal login page must come back */
+  function watchSession() {
+    Promise.resolve(window.GOYAME_CLIENT()).then(function (c) {
+      return c.auth.getSession().then(function (r) {
+        /* an error (for example no internet) keeps the marker */
+        if (r && !r.error && !(r.data && r.data.session)) { markerOff(); window.location.replace(window.location.pathname); }
+      });
+    }).catch(function () {});
+  }
+
+  /* other open tabs: reload when the reset starts (show the password page) and when it ends (unlock) */
+  window.addEventListener('storage', function (e) {
+    if (e.key === REC) window.location.replace(window.location.pathname);
+  });
 
   function openNewPassword(tries) {
     var root = document.getElementById('su');
@@ -257,13 +273,14 @@
   }
 
   try {
-    if (/[#&]type=recovery(&|$)/.test(window.location.hash)) { try { sessionStorage.setItem(REC, '1'); } catch (e) {} }
+    if (/[#&]type=recovery(&|$)/.test(window.location.hash)) { try { localStorage.setItem(REC, '1'); } catch (e) {} }
     if (markerOn()) {
       var hide = document.createElement('style');
       hide.textContent = 'html.gx-rec body>*:not(#su):not(#toast):not(script):not(style){display:none!important}';
       document.head.appendChild(hide);
       document.documentElement.classList.add('gx-rec');
       openNewPassword(0);
+      watchSession();
     }
   } catch (e) {}
 })();
