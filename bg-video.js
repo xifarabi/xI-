@@ -1,6 +1,6 @@
 /* Login page video background.
    Upload any .mp4 or .webm file to the top folder of the repo and it plays behind the login page.
-   With more than one video, the one whose name sorts last is used. No video = the stars stay. */
+   With more than one video, the one whose name sorts last is used. No video = plain black. */
 (function () {
   var API = 'https://api.github.com/repos/xifarabi/xI-/contents/';
   var KEY = 'bgVideo';
@@ -11,10 +11,8 @@
   var video = null, src = '', asked = false;
 
   var css = document.createElement('style');
-  css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;opacity:.6;display:none}'
-    + 'body.has-bgv #bgVideo{display:block}body.has-bgv #galaxyBg{visibility:hidden}body.has-bgv{background:transparent}'
-    /* glass login buttons */
-    + '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(170,170,170,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}';
+  css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;display:none}'
+    + 'body.has-bgv #bgVideo{display:block}body.has-bgv{background:transparent}';
   document.head.appendChild(css);
 
   function onLogin() {

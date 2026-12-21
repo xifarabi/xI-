@@ -90,3 +90,7 @@
 .su-entry .su-lk { font-weight: 700; }
 /* the page slide is kept even when the phone asks for reduced motion (it is the whole point of the steps) */
 @media (prefers-reduced-motion: reduce) { .su-m i { transition: none; } }
+
+/* Login page: plain black without a video, clear buttons with a grey outline (here so nothing old flashes on refresh) */
+#galaxyBg { display: none !important; }
+#login .auth-btn, #login .auth-btn:hover { background: transparent; color: #fff; border: 1px solid rgba(170, 170, 170, .8); text-shadow: 0 1px 3px #000; }
