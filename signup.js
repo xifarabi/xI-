@@ -170,7 +170,7 @@
 
   /* app = true while the dialog was opened from the Settings panel (the person is already signed in)
      fromCp = true while the Forgot password pages were opened from the Change password page (Back returns there) */
-  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false, fromCp: false };
+  var st = { cur: 0, fn: '', ln: '', dob: '', gender: '', pw: '', email: '', sent: 0, fem: '', fsent: 0, busy: false, app: false, fromCp: false, fromLogin: false };
   /* every message (wrong password, under 18, wrong code ...) uses the site notification that slides up from the bottom */
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
@@ -292,6 +292,7 @@
   function open(first, app) {
     st.app = !!app;
     st.fromCp = false;
+    st.fromLogin = false;
     root.style.zIndex = app ? '5000' : '';
     root.setAttribute('aria-label', first === 1 ? 'Create account' : first === 12 ? 'Change password' : first === 7 ? 'Forgot password' : 'Log in');
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; i.readOnly = false; if (i.classList.contains('pw')) i.type = 'password'; });
@@ -330,6 +331,8 @@
     var n = st.cur;
     if (!n || !root.classList.contains('on')) return;
     var to = BACK[n];
+    /* the code page opened from Log in goes back to Log in */
+    if (n === 5 && st.fromLogin) to = 11;
     /* from Settings, the first Forgot password page goes back to Change password (if it was opened from there) or to the settings panel */
     if (st.app && n === 7) to = st.fromCp ? 12 : 0;
     /* the "all set" pages have no way back */
@@ -413,6 +416,7 @@
           return;
         }
         st.email = em;
+        st.fromLogin = false;
         st.pw = '';
         st.sent = Date.now();
         if (r && r.data && r.data.session) { go(6); return; }
@@ -474,6 +478,20 @@
       if (!validEmail(em)) { toast('Something Went Wrong', 'Enter a valid email.'); return; }
       if (!pw) { toast('Something Went Wrong', 'Enter your password.'); return; }
       return withCap(function (c, tok) { return c.auth.signInWithPassword({ email: em, password: pw, options: { captchaToken: tok } }); }).then(function (r) {
+        /* email not verified yet: send a code (not more than once a minute) and open the code page */
+        if (r && r.error && /email not confirmed/i.test(String(r.error.message))) {
+          var recent = st.email === em && Date.now() - st.sent < 60000;
+          st.email = em;
+          st.fromLogin = true;
+          $('#suSent').textContent = em;
+          go(5);
+          if (recent) return;
+          return withCap(function (c, tok) { return c.auth.resend({ type: 'signup', email: em, options: { captchaToken: tok } }); }).then(function (x) {
+            if (x && x.error) throw x.error;
+            st.sent = Date.now();
+            toast('Code Sent', 'Your email is not verified yet. We sent you a code.', 'ok');
+          });
+        }
         if (r && r.error) throw r.error;
         /* the session is saved; reloading lets app.js check access and open the app */
         window.location.replace(window.location.pathname);
@@ -557,7 +575,7 @@
       }).catch(function (x) { toast('Something Went Wrong', msg(x)); });
     }
     else if (act === 'resend') {
-      if (Date.now() - st.sent < 30000) { toast('Please Wait', 'Wait a few seconds before asking for a new code.', 'inf'); return; }
+      if (Date.now() - st.sent < 60000) { toast('Please Wait', 'Wait one minute before asking for a new code.', 'inf'); return; }
       run(a, function () {
         return withCap(function (c, tok) { return c.auth.resend({ type: 'signup', email: st.email, options: { captchaToken: tok } }); }).then(function (r) {
           if (r && r.error) throw r.error;
