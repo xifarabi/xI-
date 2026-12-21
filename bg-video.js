@@ -28,12 +28,27 @@
     else video.pause();
   }
 
+  /* Keep the first picture of the video, so the next refresh shows it at once. */
+  function keep() {
+    try {
+      var c = document.createElement('canvas'), k = Math.min(1, 640 / video.videoHeight);
+      c.width = video.videoWidth * k; c.height = video.videoHeight * k;
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      localStorage.setItem('bgFrame', c.toDataURL('image/jpeg', 0.7));
+    } catch (e) {}
+  }
+
   function play(url) {
     if (url === src) return;
     src = url;
     if (video) video.remove();
     video = null;
-    if (!url) return update();
+    if (!url) {
+      try { localStorage.removeItem('bgFrame'); } catch (e) {}
+      var early = document.getElementById('bgEarly');
+      if (early) early.remove();
+      return update();
+    }
     video = document.createElement('video');
     video.id = 'bgVideo';
     video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true;
@@ -41,6 +56,7 @@
     video.setAttribute('playsinline', '');
     video.setAttribute('aria-hidden', 'true');
     video.preload = 'auto';
+    video.addEventListener('loadeddata', keep, { once: true });
     video.addEventListener('loadeddata', update);
     video.addEventListener('playing', update);
     video.src = url;

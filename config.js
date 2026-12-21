@@ -18,3 +18,14 @@ window.GX_CONFIG = {
 
 /* Login page video background (see bg-video.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/bg-video.js' }));
+
+/* Runs before the video loads: grey glass buttons, and the video's first picture (saved on the last visit) instead of black. */
+(function () {
+  var css = '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.06)}', pic = '';
+  try { pic = localStorage.getItem('bgFrame') || ''; } catch (e) {}
+  if (pic.indexOf('data:image/jpeg') === 0) css += 'html:not(.mfl-on) body:not(.in-app):not(.has-bgv){background:#000 url(' + pic + ') center/cover no-repeat}';
+  var el = document.createElement('style');
+  el.id = 'bgEarly';
+  el.textContent = css;
+  document.head.appendChild(el);
+})();
