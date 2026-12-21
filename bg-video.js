@@ -10,7 +10,7 @@
 
   var css = document.createElement('style');
   css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;opacity:.6;display:none}'
-    + 'body.has-bgv #bgVideo{display:block}body.has-bgv #galaxyBg{visibility:hidden}';
+    + 'body.has-bgv #bgVideo{display:block}body.has-bgv #galaxyBg{visibility:hidden}body.has-bgv{background:transparent}';
   document.head.appendChild(css);
 
   function onLogin() {
