@@ -84,7 +84,6 @@
     document.body.classList.toggle('in-app', id === 'success' || id === 'search');
     document.body.classList.toggle('on-search', id === 'search');
     window.scrollTo(0, 0);
-    if (window.__stars) window.__stars.sync();
   }
 
   var TOAST_ICONS = {
@@ -957,7 +956,7 @@
   })();
 
   /* =====================================================================
-     Button ripple + tap feedback
+     Tap feedback (short vibration)
      ===================================================================== */
   document.addEventListener('pointerdown', function (e) {
     var btn = e.target.closest('button');
@@ -982,145 +981,5 @@
     if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (list) { list.forEach(function (r) { r.unregister(); }); }).catch(function () {});
     if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {});
   } catch (e) {}
-
-  /* =====================================================================
-     Star field behind the login page
-     ===================================================================== */
-  window.__stars = (function () {
-    var canvas = document.createElement('canvas');
-    canvas.id = 'galaxyBg';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(canvas, document.body.firstChild);
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return { sync: function () {} };
-
-    var COLORS = ['255,255,255', '255,255,255', '255,255,255', '200,222,255', '255,236,205'];
-    var w = 0, h = 0, dpr = 1;
-    var stars = [], comets = [];
-    var running = false, raf = 0, last = 0, nextComet = 0;
-
-    function rand(a, b) { return a + Math.random() * (b - a); }
-
-    function makeStar() {
-      var r = Math.random() < 0.12 ? rand(1.1, 1.9) : rand(0.3, 1);
-      return {
-        x: rand(0, w), y: rand(0, h), r: r,
-        v: (5 + 10 * r + rand(0, 8)) * (Math.random() < 0.5 ? -1 : 1),
-        a: rand(0.35, 1), ph: rand(0, 6.28), tw: rand(0.6, 2.2),
-        c: COLORS[Math.random() * COLORS.length | 0]
-      };
-    }
-    function makeComet() {
-      var dir = Math.random() < 0.5 ? -1 : 1;
-      var ang = rand(0.5, 0.75);
-      comets.push({
-        x: dir < 0 ? rand(0.35 * w, 1.05 * w) : rand(-0.05 * w, 0.65 * w),
-        y: rand(-30, 0.12 * h),
-        dx: dir * Math.cos(ang), dy: Math.sin(ang),
-        v: rand(520, 820), len: rand(110, 200), life: 0
-      });
-    }
-
-    function draw(t) {
-      ctx.clearRect(0, 0, w, h);
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        var alpha = s.a * (reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(t * s.tw + s.ph));
-        ctx.fillStyle = 'rgba(' + s.c + ',' + alpha.toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, 6.2832);
-        ctx.fill();
-      }
-      for (var j = 0; j < comets.length; j++) {
-        var c = comets[j];
-        var tx = c.x - c.dx * c.len, ty = c.y - c.dy * c.len;
-        var g = ctx.createLinearGradient(c.x, c.y, tx, ty);
-        g.addColorStop(0, 'rgba(255,255,255,.95)');
-        g.addColorStop(0.4, 'rgba(190,215,255,.35)');
-        g.addColorStop(1, 'rgba(190,215,255,0)');
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,.95)';
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, 1.6, 0, 6.2832);
-        ctx.fill();
-      }
-    }
-
-    function resize() {
-      var nw = window.innerWidth, nh = window.innerHeight;
-      var widthChanged = nw !== w;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = nw; h = nh;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (widthChanged || !stars.length) {
-        var count = Math.min(170, Math.round(w * h / 5200));
-        stars = [];
-        for (var i = 0; i < count; i++) stars.push(makeStar());
-      } else {
-        stars.forEach(function (s) { if (s.y > h) s.y = rand(0, h); });
-      }
-      if (!running) draw(0);
-    }
-
-    function tick(now) {
-      if (!running) return;
-      var dt = Math.min(0.05, (now - last) / 1000 || 0);
-      last = now;
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        s.x += s.v * dt;
-        if (s.x > w + 3) s.x = -3; else if (s.x < -3) s.x = w + 3;
-      }
-      if (now >= nextComet) {
-        makeComet();
-        if (Math.random() < 0.2) setTimeout(function () { if (running) makeComet(); }, rand(250, 600));
-        nextComet = now + rand(3500, 8500);
-      }
-      for (var k = comets.length - 1; k >= 0; k--) {
-        var c = comets[k];
-        c.x += c.dx * c.v * dt;
-        c.y += c.dy * c.v * dt;
-        c.life += dt;
-        if (c.y - c.dy * c.len > h + 20 || c.x < -c.len - 40 || c.x > w + c.len + 40 || c.life > 4) comets.splice(k, 1);
-      }
-      draw(now / 1000);
-      raf = requestAnimationFrame(tick);
-    }
-
-    function sync() {
-      var visible = !$('login').classList.contains('hidden') && !document.hidden;
-      if (!visible) {
-        running = false;
-        cancelAnimationFrame(raf);
-        comets.length = 0;
-        canvas.style.display = 'none';
-        return;
-      }
-      if (running) return;
-      canvas.style.display = 'block';
-      resize();
-      if (reducedMotion) { draw(0); return; }
-      running = true;
-      last = performance.now();
-      nextComet = last + rand(1800, 4000);
-      raf = requestAnimationFrame(tick);
-    }
-
-    var resizeTimer = 0;
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { if (canvas.style.display === 'block') resize(); }, 120);
-    });
-    document.addEventListener('visibilitychange', sync);
-    return { sync: sync };
-  })();
 
 })();
