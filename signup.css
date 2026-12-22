@@ -22,8 +22,6 @@
 }
 .su-i:focus { border-color: #fff; }
 .su-i::placeholder { color: #a8a8a8; }
-.su-i[type="date"] { -webkit-appearance: none; appearance: none; min-height: 54px; }
-.su-i[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .su-f .su-i.pw { padding-right: 52px; }
 .su-pg .su-eye {
   position: absolute; top: 5px; right: 5px; display: flex; align-items: center; justify-content: center;
@@ -69,14 +67,7 @@
 }
 .su-ok svg { width: 34px; height: 34px; }
 
-/* Log in page: the back arrow has its own row at the very top (never on top of the text);
-   at the bottom left "Forgot password?" and, a gap lower, "Create account" */
-.su-pg .su-back {
-  order: -1; align-self: flex-start; flex: none; display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; margin: 0 0 10px -10px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff;
-  box-shadow: none; filter: none !important;
-}
-.su-back svg { width: 24px; height: 24px; pointer-events: none; }
+/* Log in page: at the bottom left "Forgot password?" and, a gap lower, "Create account" */
 .su-pg[data-s="11"] .su-bar { align-items: flex-end; }
 .su-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
 
