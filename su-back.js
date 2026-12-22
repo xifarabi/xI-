@@ -12,8 +12,6 @@
       + '.su-pg .su-back{order:-1;align-self:flex-start;flex:none;display:flex;align-items:center;justify-content:center;'
       + 'width:44px;height:44px;margin:0 0 10px -10px;padding:0;border:0;border-radius:50%;background:none;color:#fff;box-shadow:none;filter:none}'
       + '.su-back svg{width:26px;height:26px;pointer-events:none}'
-      /* the arrow replaces the "Back to log in" / "Cancel" links at the bottom */
-      + '.su-pg [data-act="tologin"],.su-pg [data-act="cancel"]{display:none}'
       /* opened from the reset email: there is no earlier step to go back to */
       + 'html.gx-rec .su-pg .su-back{display:none}';
     document.head.appendChild(css);
