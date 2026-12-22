@@ -10,6 +10,10 @@
   Cache-Control: no-cache
 /*.css
   Cache-Control: no-cache
+/*.mp4
+  Cache-Control: public, max-age=86400
+/*.webm
+  Cache-Control: public, max-age=86400
 /icon.svg
   Cache-Control: public, max-age=86400
 /manifest.webmanifest
