@@ -16,6 +16,15 @@
     };
     var links = {}, loaded = false;
 
+    /* a link that is only a domain (no /name after it) is a website, not a user account */
+    function bareToWebsite(l) {
+      if (!l) return l;
+      Object.keys(l).forEach(function (k) {
+        if (k !== 'website' && !l.website && /^https:\/\/[^\/?#]+\/?$/.test(l[k])) { l.website = l[k]; delete l[k]; }
+      });
+      return l;
+    }
+
     var css = document.createElement('style');
     css.textContent =
       '#pfView{--u:calc(min(100vw,480px) / 672);position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:#000;color:#fff;text-align:left;z-index:2}'
@@ -34,6 +43,9 @@
       + '#pfView .gp-no{flex:none;gap:calc(var(--u) * 18);height:calc(var(--u) * 66);padding:0 calc(var(--u) * 20);border-radius:calc(var(--u) * 14);background:#1c1c1e;font-size:calc(var(--u) * 28);font-weight:700}'
       + '.gp-no svg{width:calc(var(--u) * 34);height:calc(var(--u) * 34);color:#aaa}'
       + '.gp-socs{display:flex;gap:calc(var(--u) * 35);overflow-x:auto;padding:calc(var(--u) * 40) calc(var(--u) * 39) 24px;scrollbar-width:none}.gp-socs::-webkit-scrollbar{display:none}'
+      /* smaller social icons */
+      + '#pfView .gp-s,.pv.gp .gp-s{min-width:calc(var(--u) * 84)}'
+      + '#pfView .gp-s .soc,.pv.gp .gp-s .soc{width:calc(var(--u) * 84);height:calc(var(--u) * 84)}'
       /* another person's profile */
       + '.pv.gp{--u:calc(min(100vw,480px) / 672);display:block;padding:0;overflow-x:hidden;background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}'
       + '.pv.gp .pv-card{position:relative;width:calc(var(--u) * 672);margin:0 auto;text-align:left}'
@@ -119,6 +131,7 @@
     var rpc = window.GOYAME_RPC, mine = '', mask = null;
     window.GOYAME_RPC = function (fn, args) {
       if (fn === 'goyame_socials_set') {
+        bareToWebsite(args.p_links);
         return rpc(fn, args).then(function (r) { links = args.p_links || {}; loaded = true; paint(); return r; });
       }
       var p = rpc.apply(this, arguments);
@@ -131,7 +144,7 @@
             if (mask) mask.textContent = l && l.hide_no === '1' ? no0.charAt(0) + new Array(no0.length).join('*') : '';
             return;
           }
-          links = l || {}; loaded = true; paint();
+          links = bareToWebsite(l) || {}; loaded = true; paint();
         }, function () {});
       }
       return p;
@@ -141,7 +154,7 @@
         mine = String(n || '');
         if (mine && !number()) $('pfNo').textContent = mine;
         return rpc('goyame_socials_get', { p_no: mine });
-      }).then(function (l) { links = l || {}; loaded = true; paint(); }).catch(function () {});
+      }).then(function (l) { links = bareToWebsite(l) || {}; loaded = true; paint(); }).catch(function () {});
     }
     new MutationObserver(function () {
       var open = document.body.classList.contains('pf-open');
