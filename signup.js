@@ -7,7 +7,9 @@
    Page 2 has four separate boxes in one line: day, month, year and gender. Under 18 is not allowed:
    the message comes as the same site notification as every other message (slides up from the bottom).
    The account is created after the email step (signUp); the code from the email confirms it.
-   Each step slides to the right. Needs Supabase: Email provider on, "Confirm email" on,
+   Going forward, the page on screen slides out to the LEFT and the next page comes in from the RIGHT.
+   Going back (the phone's Back button, Cancel, Back to log in) it is the other way round: the page on screen slides out
+   to the RIGHT and the previous page comes in from the LEFT. Needs Supabase: Email provider on, "Confirm email" on,
    "Allow new users to sign up" on, and the Confirm signup email template must contain {{ .Token }} (the code).
 
    Forgot password (pages 7-10): email -> code from the email -> new password -> done.
@@ -275,8 +277,11 @@
     return '';
   }
 
-  /* every move goes to the right: the old page leaves to the right, the next one comes in from the left */
-  function go(n) {
+  /* Going forward (back = false): the page on screen leaves to the LEFT and the next page comes in from the RIGHT.
+     Going back (back = true): the page on screen leaves to the RIGHT and the previous page comes in from the LEFT.
+     Classes (see signup.css): .on = on screen, .out = leaving (to the left), .out.rv = leaving to the right,
+     .lf = waiting on the left (so a page can come in from the left), .nt = no animation (used to jump to a start position). */
+  function go(n, back) {
     var cur = pgs[st.cur - 1], nx = pgs[n - 1];
     if (cur === nx) return;
     /* leaving the new-password page after the code was accepted: do not stay signed in
@@ -284,13 +289,18 @@
     if (st.cur === 9 && n !== 10 && !st.app) { try { client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); } catch (e) {} }
     if (cur) {
       cur.classList.remove('on');
+      if (back) cur.classList.add('rv'); else cur.classList.remove('rv');
       cur.classList.add('out');
       setTimeout(function () {
-        cur.classList.add('nt'); cur.classList.remove('out'); void cur.offsetWidth; cur.classList.remove('nt');
+        cur.classList.add('nt'); cur.classList.remove('out', 'rv', 'lf'); void cur.offsetWidth; cur.classList.remove('nt');
       }, 420);
     }
-    nx.classList.remove('out');
+    /* put the incoming page at its start position without animation: left when going back, right (the default) when going forward */
+    nx.classList.remove('out', 'rv');
+    nx.classList.add('nt');
+    if (back) nx.classList.add('lf'); else nx.classList.remove('lf');
     void nx.offsetWidth;
+    nx.classList.remove('nt');
     nx.classList.add('on');
     st.cur = n;
     setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, 400);
@@ -322,12 +332,13 @@
   }
   function close() {
     var p = pgs[st.cur - 1];
-    if (p) { p.classList.remove('on'); p.classList.add('out'); }
+    /* closing is a step back: the page leaves to the right */
+    if (p) { p.classList.remove('on'); p.classList.add('rv', 'out'); }
     setTimeout(function () {
       root.classList.remove('on');
       root.setAttribute('aria-hidden', 'true');
       root.style.zIndex = '';
-      pgs.forEach(function (x) { x.classList.add('nt'); x.classList.remove('on', 'out'); void x.offsetWidth; x.classList.remove('nt'); });
+      pgs.forEach(function (x) { x.classList.add('nt'); x.classList.remove('on', 'out', 'rv', 'lf'); void x.offsetWidth; x.classList.remove('nt'); });
       st.cur = 0;
       st.pw = '';
       st.pwSent = '';
@@ -345,7 +356,7 @@
     if (st.app && n === 7) to = st.fromCp ? 12 : 0;
     /* the "all set" pages have no way back */
     if (n === 6 || n === 10) { push(); return; }
-    if (to) { push(); go(to); } else close();
+    if (to) { push(); go(to, true); } else close();
   });
 
   function msg(e) {
@@ -569,7 +580,7 @@
     var act = a.getAttribute('data-act');
     /* from Settings, "Cancel" works like the phone's Back button: back to the settings panel */
     if (act === 'cancel' || (act === 'tologin' && st.app)) { try { history.back(); } catch (x) { close(); } }
-    else if (act === 'tologin') go(11);
+    else if (act === 'tologin') go(11, true);
     else if (act === 'forgot') go(7);
     else if (act === 'signup') go(1);
     else if (act === 'cpforgot') {
