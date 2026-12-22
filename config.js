@@ -21,12 +21,18 @@ window.GX_CONFIG = {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
 
-/* Runs before the video loads: grey glass buttons, and the picture saved on the last visit instead of black.
-   The picture sits in the same place and size as the video, which fades in over it. */
+/* Runs before the video loads: grey glass buttons, and a picture instead of black.
+   The picture is the one saved on the last visit, or bg.jpg from the repo on a first visit.
+   It sits in the same place and size as the video, which fades in over it.
+   No picture once the last check found no video: then the page is plain black. */
 (function () {
-  var css = '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.06)}', pic = '';
-  try { pic = localStorage.getItem('bgFrame') || ''; } catch (e) {}
-  if (pic.indexOf('data:image/jpeg') === 0) {
+  var css = '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.06)}', pic = '', video = null;
+  try {
+    pic = localStorage.getItem('bgFrame') || '';
+    video = localStorage.getItem('bgVideo');
+  } catch (e) {}
+  if (pic.indexOf('data:image/jpeg') !== 0) pic = video === '' ? '' : '/bg.jpg';
+  if (pic) {
     var on = 'html:not(.mfl-on) body:not(.in-app):not(.bgv-done)';
     css += on + '{background:transparent}'
       + on + '::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(' + pic + ') center/cover no-repeat}';
