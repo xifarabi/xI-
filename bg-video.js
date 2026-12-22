@@ -9,33 +9,42 @@
   var FIRST = '/' + encodeURIComponent('Fondo_de_pantalla_cruzado___Logotipo_de_ojo,_Fantasía_arte_digital,_Arte_espacial(720P).mp4') + '?v=78c89541';
   var login = document.getElementById('login');
   if (!login) return;
-  var video = null, src = '', asked = false;
+  var video = null, src = '', asked = false, timer = 0;
 
+  /* The video fades in over the saved picture, so a refresh does not jump. */
   var css = document.createElement('style');
-  css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;display:none}'
-    + 'body.has-bgv #bgVideo{display:block}body.has-bgv{background:transparent}';
+  css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;opacity:0}'
+    + 'body.has-bgv #bgVideo{opacity:1;transition:opacity .9s ease}body.has-bgv{background:transparent}';
   document.head.appendChild(css);
 
   function onLogin() {
     return !login.classList.contains('hidden') && !document.body.classList.contains('in-app');
   }
 
+  function ready() {
+    return !!video && video.readyState >= 2 && !video.seeking;
+  }
+
   function update() {
     var show = onLogin();
     if (show && !asked) { asked = true; find(); }
-    document.body.classList.toggle('has-bgv', show && !!video && video.readyState >= 2);
+    var on = show && ready();
+    if (on !== document.body.classList.contains('has-bgv')) document.body.classList.toggle('has-bgv', on);
+    /* Once the video is fully visible, the picture under it is no longer needed. */
+    if (on && !timer) timer = setTimeout(function () { document.body.classList.add('bgv-done'); }, 1000);
     if (!video) return;
     if (show && !document.hidden) { var p = video.play(); if (p) p.catch(function () {}); }
     else video.pause();
   }
 
-  /* Keep the first picture of the video, so the next refresh shows it at once. */
+  /* Keep the picture now on screen, so the next refresh shows it at once. */
   function keep() {
+    if (!ready()) return;
     try {
       var c = document.createElement('canvas'), k = Math.min(1, 640 / video.videoHeight);
       c.width = video.videoWidth * k; c.height = video.videoHeight * k;
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-      localStorage.setItem('bgFrame', c.toDataURL('image/jpeg', 0.7));
+      localStorage.setItem('bgFrame', c.toDataURL('image/jpeg', 0.8));
     } catch (e) {}
   }
 
@@ -62,8 +71,16 @@
     video.setAttribute('playsinline', '');
     video.setAttribute('aria-hidden', 'true');
     video.preload = 'auto';
+    /* Carry on from where the video was before the refresh. */
+    video.addEventListener('loadedmetadata', function () {
+      try {
+        var last = JSON.parse(sessionStorage.getItem('bgTime') || 'null');
+        if (last && last.url === url && last.time < this.duration) this.currentTime = last.time;
+      } catch (e) {}
+    }, { once: true });
     video.addEventListener('loadeddata', keep, { once: true });
     video.addEventListener('loadeddata', update);
+    video.addEventListener('seeked', update);
     video.addEventListener('playing', update);
     /* The saved video is gone: forget it and try the one named in FIRST. */
     video.addEventListener('error', function () {
@@ -93,6 +110,11 @@
     }).catch(function () {});
   }
 
+  window.addEventListener('pagehide', function () {
+    if (!ready()) return;
+    keep();
+    try { sessionStorage.setItem('bgTime', JSON.stringify({ url: src, time: video.currentTime })); } catch (e) {}
+  });
   new MutationObserver(update).observe(login, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', update);
