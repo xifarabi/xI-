@@ -30,11 +30,11 @@ body.in-app:not(.mfa-ok) .page,
 body.in-app:not(.mfa-ok) header,
 body.in-app:not(.mfa-ok) .sp-tab,
 body.in-app:not(.mfa-ok) .sr-tab{visibility:hidden!important}
-/* While the sign-in loader shows, the site name (header, footer, background) stays hidden until the app is open.
+/* While the sign-in loader shows, the site name (header, footer) stays hidden until the app is open.
    The page itself is NOT hidden: the loader (extras.js) only blurs whatever is behind it. */
-html.mfl-on body:not(.in-app) header,html.mfl-on body:not(.in-app) footer,html.mfl-on body:not(.in-app) #galaxyBg{visibility:hidden!important}
+html.mfl-on body:not(.in-app) header,html.mfl-on body:not(.in-app) footer{visibility:hidden!important}
 /* Behind the code box the login page stays blank (no site name) */
-body:has(.mfs) #login,body:has(.mfs) #galaxyBg,body:has(.mfs) header{visibility:hidden!important}
+body:has(.mfs) #login,body:has(.mfs) header{visibility:hidden!important}
 /* Logo: the xl wordmark (an x and a taller l). Its box has the same shape as the wordmark (48 wide, 48 tall). */
 .xl{aspect-ratio:48/48;cursor:default;touch-action:auto}
 </style>
@@ -139,7 +139,6 @@ try{
   <div class="ch-list" id="chList"></div>
   <div class="ch-typing" id="chTyping" hidden aria-label="typing"><span></span><span></span><span></span></div>
   <div class="ch-editing" id="chEditing" hidden><span id="chEditingT">Editing message</span><button type="button" id="chEditingX" aria-label="Cancel">✕</button></div>
-  
   <div class="ch-bar">
     <div class="ch-box" id="chBox">
       <input class="ch-in" id="chIn" type="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message">
@@ -177,8 +176,7 @@ try{
 /* Logo: the xl wordmark (white, flat tips): an x and an l that stands taller than the x.
    The l is the full height of the logo box; the x is shorter and sits on the same baseline.
    The gap between the x and the l is 3.8 units, the l is 8 units taller than before, and both strokes are 9 units thick.
-   The height comes from data-size (scaled 62/98, then x1.38 so the x keeps its size while the l grows).
-   The attribute is data-size, not data-h, so the old moon code in app.js sees nothing to draw. */
+   The height comes from data-size (scaled 62/98, then x1.38 so the x keeps its size while the l grows). */
 document.querySelectorAll('.xl[data-size]').forEach(function(h,i){
   h.style.setProperty('--h',(parseFloat(h.getAttribute('data-size'))*62/98*1.38)+'px');
   h.innerHTML='<svg viewBox="2 0 48 48" aria-hidden="true"><defs><clipPath id="xc'+i+'"><rect x="0" y="14" width="40" height="34"/></clipPath></defs><g clip-path="url(#xc'+i+')" stroke="#fff" stroke-width="9" fill="none"><line x1="-1.2" y1="2" x2="41.4" y2="60"/><line x1="41.4" y1="2" x2="-1.2" y2="60"/></g><rect x="41" y="0" width="9" height="48" fill="#fff"/></svg>';
