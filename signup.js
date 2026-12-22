@@ -1,7 +1,8 @@
 /* Login page link (bottom right): "Already have an account?" opens this dialog on the Log in form (page 11).
    Log in form: email + password. Right under them, on the left: "Forgot password?", and a bit lower "Create account" (opens page 1).
    The dialog covers the whole screen (no site name on top) on every page.
-   There is no back icon: the phone's own Back button steps back (Create account / Forgot password -> Log in -> login page).
+   The back arrow at the top of each page (su-back.js) and the phone's own Back button step back
+   (Create account / Forgot password -> Log in -> login page).
 
    Create account (pages 1-6): first name -> birthday + gender -> password -> email -> email code -> done.
    Page 2 has four separate boxes in one line: day, month, year and gender. Under 18 is not allowed:
@@ -23,7 +24,7 @@
      SAME pages 7-10 as the login page (one flow), with the person's own email already filled in. Back returns to page 12.
    - People who signed in only with Google or GitHub have no password: "Change password" opens the Forgot password pages
      (7-10) straight away, with their email filled in, so they can set one with the code from the email.
-   These pages open above the settings panel (higher z-index). The phone's Back button / Cancel returns to the settings panel.
+   These pages open above the settings panel (higher z-index). The back arrow / the phone's Back button returns to the settings panel.
 
    Bot check (Cloudflare Turnstile): sign up, log in, forgot password and "send code again" send a Turnstile token
    to Supabase (captchaToken). The token is made in the background as soon as the dialog opens (and again right after
@@ -138,8 +139,7 @@
     pg(6, 'You are all set', 'Your account is ready', '') +
     /* ---- Forgot password ---- */
     pg(7, 'Forgot password', 'Enter your email and we will send you a code',
-      '<div class="su-f">' + inp('suFe', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code</p>',
-      '<button type="button" class="su-lk" data-act="tologin">Back to log in</button>') +
+      '<div class="su-f">' + inp('suFe', 'email', 'Email', 'inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="180"') + '</div><p class="su-h">We will send you a code</p>') +
     pg(8, 'Check your email', 'Enter the code we sent to <b id="suSentF"></b>',
       '<div class="su-f">' + inp('suFc', 'text', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="10" spellcheck="false"') + '</div><p class="su-h"><button type="button" class="su-lk" data-act="fresend">Send code again</button></p>') +
     pg(9, 'New password', 'Fill all 8 bars to continue',
@@ -153,14 +153,13 @@
       '<div class="su-f">' + inp('suLp', 'password', 'Password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>',
       '<div class="su-lc"><button type="button" class="su-lk" data-act="forgot">Forgot password?</button><button type="button" class="su-lk" data-act="signup">Create account</button></div>') +
     /* ---- Change password (opened from Settings): current password, new password, confirm.
-       "Forgot password?" sits right under the Confirm password box, on the left, with a small gap; Cancel stays at the bottom ---- */
+       "Forgot password?" sits right under the Confirm password box, on the left, with a small gap ---- */
     pg(12, 'Change password', 'Enter your current password and a new one',
       '<div class="su-f">' + inp('suCp', 'password', 'Current password', 'autocomplete="current-password" maxlength="72" pw') + eyeBtn + '</div>' +
       '<div class="su-f">' + inp('suCn', 'password', 'New password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
       meter('suMeter3', 'suMeterT3') +
       '<div class="su-f">' + inp('suCn2', 'password', 'Confirm new password', 'autocomplete="new-password" maxlength="72" pw') + eyeBtn + '</div>' +
-      '<p class="su-h" style="margin:16px 0 0;text-align:left"><button type="button" class="su-lk" data-act="cpforgot">Forgot password?</button></p>',
-      '<button type="button" class="su-lk" data-act="cancel">Cancel</button>');
+      '<p class="su-h" style="margin:16px 0 0;text-align:left"><button type="button" class="su-lk" data-act="cpforgot">Forgot password?</button></p>');
 
   var root = document.createElement('div');
   root.id = 'su';
@@ -317,8 +316,6 @@
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; i.readOnly = false; if (i.classList.contains('pw')) i.type = 'password'; });
     [].forEach.call(root.querySelectorAll('select'), function (s) { s.selectedIndex = 0; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
-    var tl = root.querySelector('[data-act="tologin"]');
-    if (tl) tl.textContent = app ? 'Cancel' : 'Back to log in';
     st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.pwSent = ''; st.email = ''; st.sent = 0; st.fem = ''; st.cur = 0;
     paintMeter('', 'suMeter', 'suMeterT');
     paintMeter('', 'suMeter2', 'suMeterT2');
@@ -578,10 +575,7 @@
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    /* from Settings, "Cancel" works like the phone's Back button: back to the settings panel */
-    if (act === 'cancel' || (act === 'tologin' && st.app)) { try { history.back(); } catch (x) { close(); } }
-    else if (act === 'tologin') go(11, true);
-    else if (act === 'forgot') go(7);
+    if (act === 'forgot') go(7);
     else if (act === 'signup') go(1);
     else if (act === 'cpforgot') {
       /* "Forgot password?" on the Change password page: the same pages 7-10, with the person's own email filled in */
