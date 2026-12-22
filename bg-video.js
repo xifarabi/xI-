@@ -11,10 +11,12 @@
   if (!login) return;
   var video = null, src = '', asked = false, timer = 0;
 
-  /* The video fades in over the saved picture, so a refresh does not jump. */
+  /* The video fades in over the saved picture, so a refresh does not jump.
+     The old star field (app.js) stays off: without a video the page is plain black. */
   var css = document.createElement('style');
   css.textContent = '#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;opacity:0}'
-    + 'body.has-bgv #bgVideo{opacity:1;transition:opacity .9s ease}body.has-bgv{background:transparent}';
+    + 'body.has-bgv #bgVideo{opacity:1;transition:opacity .9s ease}body.has-bgv{background:transparent}'
+    + '#galaxyBg{display:none!important}';
   document.head.appendChild(css);
 
   function onLogin() {
@@ -48,11 +50,11 @@
     } catch (e) {}
   }
 
-  /* Drop the saved picture, so a removed video leaves nothing behind. */
+  /* Drop the saved picture, so a removed video leaves nothing behind.
+     Only the picture is hidden: the button style in the same early style sheet stays. */
   function forget() {
     try { localStorage.removeItem('bgFrame'); } catch (e) {}
-    var early = document.getElementById('bgEarly');
-    if (early) early.remove();
+    document.body.classList.add('bgv-done');
   }
 
   function play(url) {
