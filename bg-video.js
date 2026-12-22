@@ -39,15 +39,20 @@
     } catch (e) {}
   }
 
+  /* Drop the saved picture, so a removed video leaves nothing behind. */
+  function forget() {
+    try { localStorage.removeItem('bgFrame'); } catch (e) {}
+    var early = document.getElementById('bgEarly');
+    if (early) early.remove();
+  }
+
   function play(url) {
     if (url === src) return;
     src = url;
     if (video) video.remove();
     video = null;
     if (!url) {
-      try { localStorage.removeItem('bgFrame'); } catch (e) {}
-      var early = document.getElementById('bgEarly');
-      if (early) early.remove();
+      forget();
       return update();
     }
     video = document.createElement('video');
@@ -60,6 +65,12 @@
     video.addEventListener('loadeddata', keep, { once: true });
     video.addEventListener('loadeddata', update);
     video.addEventListener('playing', update);
+    /* The saved video is gone: forget it and try the one named in FIRST. */
+    video.addEventListener('error', function () {
+      if (src !== url) return;
+      forget();
+      if (url !== FIRST) play(FIRST);
+    });
     video.src = url;
     document.body.appendChild(video);
     update();
