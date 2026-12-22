@@ -42,6 +42,7 @@
    Refresh keeps the page (this tab only, sessionStorage key gx_su_keep):
    - While the dialog is open, the page number and what was typed (names, birthday, gender, emails, the code page's email) are
      saved. After a refresh the dialog opens again on the same page with the same answers, so nobody starts from the login page again.
+     The page is simply THERE (no slide) and the dialog fades in softly, so there is no sudden black flash.
    - PASSWORDS ARE NEVER SAVED. If the refresh happens on the email page (4), which needs the password from page 3,
      the dialog returns to the password page (3) and says so. Pages 6, 9, 10 and 12 are not restored
      (the person is already signed in there, or the page only makes sense inside the app).
@@ -306,9 +307,10 @@
 
   /* Going forward (back = false): the page on screen leaves to the LEFT and the next page comes in from the RIGHT.
      Going back (back = true): the page on screen leaves to the RIGHT and the previous page comes in from the LEFT.
+     inst = true: the page is simply there, with no slide (used when the dialog is opened again after a refresh).
      Classes (see signup.css): .on = on screen, .out = leaving (to the left), .out.rv = leaving to the right,
      .lf = waiting on the left (so a page can come in from the left), .nt = no animation (used to jump to a start position). */
-  function go(n, back) {
+  function go(n, back, inst) {
     var cur = pgs[st.cur - 1], nx = pgs[n - 1];
     if (cur === nx) return;
     /* leaving the new-password page after the code was accepted: do not stay signed in
@@ -327,17 +329,26 @@
     nx.classList.add('nt');
     if (back) nx.classList.add('lf'); else nx.classList.remove('lf');
     void nx.offsetWidth;
-    nx.classList.remove('nt');
-    nx.classList.add('on');
+    if (inst) {
+      /* no slide: the page jumps to its place while animations are off, then animations come back */
+      nx.classList.remove('lf');
+      nx.classList.add('on');
+      void nx.offsetWidth;
+      nx.classList.remove('nt');
+    } else {
+      nx.classList.remove('nt');
+      nx.classList.add('on');
+    }
     st.cur = n;
     keepSave();
-    setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, 400);
+    setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, inst ? 50 : 400);
   }
   /* the phone's Back button: one history entry is kept while the dialog is open */
   function push() { try { history.pushState({ su: 1 }, ''); } catch (e) {} }
   /* first = 11 opens Log in (the default), 1 opens Create account, 7 Forgot password, 12 Change password.
      app = true when opened from the Settings panel: the dialog then sits above that panel.
-     keep = true when the dialog is opened again after a refresh (the history entry is already there). */
+     keep = true when the dialog is opened again after a refresh (the history entry is already there,
+     the page is shown at once without a slide and the dialog fades in softly). */
   function open(first, app, keep) {
     st.app = !!app;
     st.fromCp = false;
@@ -350,10 +361,14 @@
     paintMeter('', 'suMeter', 'suMeterT');
     paintMeter('', 'suMeter2', 'suMeterT2');
     paintMeter('', 'suMeter3', 'suMeterT3');
+    if (keep) {
+      root.classList.add('su-fade');
+      setTimeout(function () { root.classList.remove('su-fade'); }, 600);
+    }
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
     if (!keep) push();
-    go(first || 11);
+    go(first || 11, false, keep);
     /* start the bot check now, while the person is still typing */
     tsWarm();
   }

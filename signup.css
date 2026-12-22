@@ -129,3 +129,9 @@ body:has(#su.on):not(.in-app) footer { visibility: hidden; }
 /* before a choice is made the box shows its name (Day, Month ...) in the same grey as the other placeholders */
 #su .su-sel:invalid { color: #d0d0d0; }
 #su .su-sel option { color: #fff; background: #1a1a1a; }
+
+/* After a refresh the dialog is opened again on the same page: the page is simply there (no slide, see signup.js)
+   and the dialog fades in softly, so the black background does not appear all of a sudden. */
+#su.su-fade { animation: suFade .45s ease both; }
+@keyframes suFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #su.su-fade { animation: none; } }
