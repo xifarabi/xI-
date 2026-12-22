@@ -1,8 +1,14 @@
 /* ===== Log in, Create account + Forgot password (open from the login page, slide between steps) ===== */
-/* Bengali (and other scripts) fall back to a system font that has the letters */
-#su { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: #000;
+/* Bengali (and other scripts) fall back to a system font that has the letters.
+   The dialog has NO background of its own on the login side: it is transparent, so the video background (bg-video.js) is what
+   you see behind it. Black is only the page's own background that shows when there is no video (the video is removed:
+   the black takes its place). So the black never covers a running video and never flashes in on its own.
+   The one exception is when the dialog is opened from Settings inside the app (body.in-app): there the app is behind it,
+   so it needs a solid black (rule below). */
+#su { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; display: none; overflow: hidden; background: transparent;
   font-family: Arial, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", "Bangla Sangam MN", "Siyam Rupali", Vrinda, sans-serif; }
 #su.on { display: block; }
+body.in-app #su { background: #000; }
 /* Slide direction:
    - going forward: the page on screen leaves to the LEFT and the next page comes in from the RIGHT
    - going back:    the page on screen leaves to the RIGHT and the previous page comes in from the LEFT
@@ -93,9 +99,7 @@
 #galaxyBg { display: none !important; }
 #login .auth-btn, #login .auth-btn:hover { background: transparent; color: #fff; border: 1px solid rgba(170, 170, 170, .8); text-shadow: 0 1px 3px #000; }
 
-/* Background video (bg-video.js) stays visible behind Log in, Create account and Forgot password.
-   The login page under the dialog is hidden so the two do not overlap. */
-body.has-bgv #su { background: transparent; }
+/* The login page under the dialog is hidden so the two do not overlap (the video background behind stays visible). */
 body:has(#su.on):not(.in-app) #login,
 body:has(#su.on):not(.in-app) header,
 body:has(#su.on):not(.in-app) footer { visibility: hidden; }
@@ -131,7 +135,7 @@ body:has(#su.on):not(.in-app) footer { visibility: hidden; }
 #su .su-sel option { color: #fff; background: #1a1a1a; }
 
 /* After a refresh the dialog is opened again on the same page: the page is simply there (no slide, see signup.js)
-   and the dialog fades in softly, so the black background does not appear all of a sudden. */
+   and the content fades in softly. */
 #su.su-fade { animation: suFade .45s ease both; }
 @keyframes suFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #su.su-fade { animation: none; } }
