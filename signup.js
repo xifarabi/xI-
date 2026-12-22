@@ -39,6 +39,14 @@
      It just returns to the code page.
    - "Send code again" waits 60 seconds (Supabase's own limit for one person), not 30, and says how many seconds are left.
 
+   Refresh keeps the page (this tab only, sessionStorage key gx_su_keep):
+   - While the dialog is open, the page number and what was typed (names, birthday, gender, emails, the code page's email) are
+     saved. After a refresh the dialog opens again on the same page with the same answers, so nobody starts from the login page again.
+   - PASSWORDS ARE NEVER SAVED. If the refresh happens on the email page (4), which needs the password from page 3,
+     the dialog returns to the password page (3) and says so. Pages 6, 9, 10 and 12 are not restored
+     (the person is already signed in there, or the page only makes sense inside the app).
+   - The saved page is removed when the dialog is closed, after a good login or sign-up, and when it was opened from Settings.
+
    After a good login the page reloads; app.js sees the saved session and opens the app (same as Google / GitHub). */
 (function () {
   'use strict';
@@ -186,6 +194,26 @@
   function toast(t, x, k) { if (window.showToast) window.showToast(t, x, k || 'err'); }
   function client() { return window.GOYAME_CLIENT(); }
 
+  /* ---- Refresh keeps the page ----
+     The page number and what was typed are saved in this tab (sessionStorage), never any password.
+     Pages that must not come back after a refresh: 6, 9, 10 (the person is signed in there) and 12 (needs the app). */
+  var KEEP = 'gx_su_keep';
+  var SAVE_IDS = ['suFn', 'suLn', 'suD', 'suM', 'suY', 'suG', 'suEm', 'suFe', 'suLe'];
+  var NOKEEP = { 6: 1, 9: 1, 10: 1, 12: 1 };
+  function keepGet() { try { return JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) { return null; } }
+  function keepClear() { try { sessionStorage.removeItem(KEEP); } catch (e) {} }
+  function keepSave() {
+    if (!st.cur || NOKEEP[st.cur] || st.app) { keepClear(); return; }
+    var f = {};
+    SAVE_IDS.forEach(function (id) { var el = document.getElementById(id); if (el && el.value) f[id] = el.value; });
+    try {
+      sessionStorage.setItem(KEEP, JSON.stringify({
+        p: st.cur, f: f,
+        s: { fn: st.fn, ln: st.ln, dob: st.dob, gender: st.gender, email: st.email, fem: st.fem, sent: st.sent, fsent: st.fsent }
+      }));
+    } catch (e) {}
+  }
+
   /* ---- Cloudflare Turnstile (bot check) ----
      The check is invisible; a small box shows above the buttons only if Cloudflare wants the person to tap.
      If the check cannot run (blocked, offline, wrong key), no token is sent and Supabase decides:
@@ -302,13 +330,15 @@
     nx.classList.remove('nt');
     nx.classList.add('on');
     st.cur = n;
+    keepSave();
     setTimeout(function () { var i = nx.querySelector('input'); if (i && st.cur === n) i.focus(); }, 400);
   }
   /* the phone's Back button: one history entry is kept while the dialog is open */
   function push() { try { history.pushState({ su: 1 }, ''); } catch (e) {} }
   /* first = 11 opens Log in (the default), 1 opens Create account, 7 Forgot password, 12 Change password.
-     app = true when opened from the Settings panel: the dialog then sits above that panel. */
-  function open(first, app) {
+     app = true when opened from the Settings panel: the dialog then sits above that panel.
+     keep = true when the dialog is opened again after a refresh (the history entry is already there). */
+  function open(first, app, keep) {
     st.app = !!app;
     st.fromCp = false;
     root.style.zIndex = app ? '5000' : '';
@@ -316,19 +346,20 @@
     [].forEach.call(root.querySelectorAll('input'), function (i) { i.value = ''; i.readOnly = false; if (i.classList.contains('pw')) i.type = 'password'; });
     [].forEach.call(root.querySelectorAll('select'), function (s) { s.selectedIndex = 0; });
     [].forEach.call(root.querySelectorAll('.su-eye'), function (b) { b.innerHTML = EYE; });
-    st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.pwSent = ''; st.email = ''; st.sent = 0; st.fem = ''; st.cur = 0;
+    st.fn = ''; st.ln = ''; st.dob = ''; st.gender = ''; st.pw = ''; st.pwSent = ''; st.email = ''; st.sent = 0; st.fem = ''; st.fsent = 0; st.cur = 0;
     paintMeter('', 'suMeter', 'suMeterT');
     paintMeter('', 'suMeter2', 'suMeterT2');
     paintMeter('', 'suMeter3', 'suMeterT3');
     root.classList.add('on');
     root.setAttribute('aria-hidden', 'false');
-    push();
+    if (!keep) push();
     go(first || 11);
     /* start the bot check now, while the person is still typing */
     tsWarm();
   }
   function close() {
     var p = pgs[st.cur - 1];
+    keepClear();
     /* closing is a step back: the page leaves to the right */
     if (p) { p.classList.remove('on'); p.classList.add('rv', 'out'); }
     setTimeout(function () {
@@ -466,7 +497,7 @@
         go(6);
       });
     },
-    6: function () { window.location.replace(window.location.pathname); },
+    6: function () { keepClear(); window.location.replace(window.location.pathname); },
     /* forgot password: email -> code */
     7: function () {
       var em = $('#suFe').value.trim().toLowerCase();
@@ -501,7 +532,7 @@
         go(10);
       });
     },
-    10: function () { window.location.replace(window.location.pathname); },
+    10: function () { keepClear(); window.location.replace(window.location.pathname); },
     /* log in with email + password */
     11: function () {
       var em = $('#suLe').value.trim().toLowerCase(), pw = nfc($('#suLp').value);
@@ -510,6 +541,7 @@
       return withCap(function (c, tok) { return c.auth.signInWithPassword({ email: em, password: pw, options: { captchaToken: tok } }); }).then(function (r) {
         if (r && r.error) throw r.error;
         /* the session is saved; reloading lets app.js check access and open the app */
+        keepClear();
         window.location.replace(window.location.pathname);
       });
     },
@@ -563,6 +595,8 @@
   ['input', 'keyup', 'change', 'compositionend', 'paste'].forEach(function (ev) {
     root.addEventListener(ev, function (e) { if (ev === 'paste') setTimeout(function () { onPw(e); }, 0); else onPw(e); });
   });
+  /* what was typed is saved as it changes, so a refresh keeps it (passwords are skipped, see SAVE_IDS) */
+  ['input', 'change'].forEach(function (ev) { root.addEventListener(ev, keepSave); });
   root.addEventListener('click', function (e) {
     var eye = e.target.closest('.su-eye');
     if (eye) {
@@ -595,6 +629,7 @@
         return withCap(function (c, tok) { return c.auth.resend({ type: 'signup', email: st.email, options: { captchaToken: tok } }); }).then(function (r) {
           if (r && r.error) throw r.error;
           st.sent = Date.now();
+          keepSave();
           toast('Code Sent', 'We sent you a new code.', 'ok');
         });
       });
@@ -604,6 +639,7 @@
         return withCap(function (c, tok) { return c.auth.resetPasswordForEmail(st.fem, { captchaToken: tok }); }).then(function (r) {
           if (r && r.error) throw r.error;
           st.fsent = Date.now();
+          keepSave();
           toast('Code Sent', 'We sent you a new code.', 'ok');
         });
       });
@@ -650,4 +686,34 @@
       }).catch(function (e) { toast('Something Went Wrong', msg(e)); });
     });
   }
+
+  /* ---- After a refresh: open the dialog again on the page the person was on, with the same answers ---- */
+  function restore() {
+    var k = keepGet();
+    if (!k || !k.p) return;
+    /* signed in (or signing in): there is nothing to come back to */
+    if (document.documentElement.classList.contains('mfl-on') || document.body.classList.contains('in-app')) { keepClear(); return; }
+    var s = k.s || {}, f = k.f || {}, p = k.p;
+    /* the email page needs the password from the password page, which is never saved: go back one page */
+    if (p === 4) p = 3;
+    if ([1, 2, 3, 5, 7, 8, 11].indexOf(p) < 0) { keepClear(); return; }
+    if ((p === 2 || p === 3) && !s.fn) p = 1;
+    if (p === 5 && !s.email) p = 3;
+    if (p === 8 && !s.fem) p = 7;
+    open(p, false, true);
+    st.fn = s.fn || ''; st.ln = s.ln || ''; st.dob = s.dob || ''; st.gender = s.gender || '';
+    st.email = s.email || ''; st.fem = s.fem || '';
+    st.sent = s.sent || 0; st.fsent = s.fsent || 0;
+    SAVE_IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && f[id] !== undefined) el.value = f[id];
+    });
+    if (p === 5) $('#suSent').textContent = st.email;
+    if (p === 8) $('#suSentF').textContent = st.fem;
+    /* the history entry for the phone's Back button is still there after a refresh; add one only if it is not */
+    if (!(history.state && history.state.su)) push();
+    if (k.p === 4) toast('Enter Password Again', 'For your safety the password is never saved. Please type it again.', 'inf');
+    keepSave();
+  }
+  restore();
 })();
