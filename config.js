@@ -16,8 +16,10 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
-/* Login page video background (see bg-video.js). */
-document.head.appendChild(Object.assign(document.createElement('script'), { src: '/bg-video.js' }));
+/* Login page video background (see bg-video.js) and the back arrow of the sign-in pages (see su-back.js). */
+['/bg-video.js', '/su-back.js'].forEach(function (src) {
+  document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
+});
 
 /* Runs before the video loads: grey glass buttons, and the picture saved on the last visit instead of black.
    The picture sits in the same place and size as the video, which fades in over it. */
