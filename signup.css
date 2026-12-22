@@ -107,3 +107,25 @@ body:has(#su.on):not(.in-app) footer { visibility: hidden; }
 .su-i::placeholder { color: #d0d0d0; }
 .su-pg .su-lk, .su-h .su-lk { font-size: 17px; }
 .su-pg .su-next { font-size: 18px; text-shadow: none; }
+
+/* ===== Name page and Birthday page: every box has the same height and the same gaps =====
+   The old chat-list rule ".su-row" in style.css (extra padding, a line under it, a gap of 14px, boxes that stay as narrow
+   as their text) also matched the birthday row, so the gaps between the four boxes were uneven. Here the row is reset and
+   made a grid: Day, Month, Year and Gender sit in one line, 8px apart, and the row has the same 14px gap under it
+   as every other box on the other pages. */
+#su .su-row {
+  display: grid; grid-template-columns: .9fr 1fr 1.1fr 1.35fr; gap: 8px; align-items: stretch;
+  width: 100%; margin: 0 0 14px; padding: 0; border: 0; background: none; cursor: default; text-align: left;
+}
+#su .su-row:active { background: none; }
+#su .su-row .su-f { min-width: 0; margin: 0; }
+#su .su-sel {
+  padding: 0 24px 0 10px; font-size: 16px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #d0d0d0 50%), linear-gradient(135deg, #d0d0d0 50%, transparent 50%);
+  background-position: calc(100% - 15px) calc(50% + 1px), calc(100% - 10px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+/* before a choice is made the box shows its name (Day, Month ...) in the same grey as the other placeholders */
+#su .su-sel:invalid { color: #d0d0d0; }
+#su .su-sel option { color: #fff; background: #1a1a1a; }
