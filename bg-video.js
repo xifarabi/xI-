@@ -4,8 +4,9 @@
 (function () {
   var API = 'https://api.github.com/repos/xifarabi/xI-/contents/';
   var KEY = 'bgVideo';
-  /* Plays at once, even if GitHub does not answer (it allows only 60 requests an hour per network). */
-  var FIRST = '/' + encodeURIComponent('Black_Hole(720P).mp4');
+  /* Plays at once, even if GitHub does not answer (it allows only 60 requests an hour per network).
+     Must be a video that exists in the repo: update it when the video is replaced. */
+  var FIRST = '/' + encodeURIComponent('Fondo_de_pantalla_cruzado___Logotipo_de_ojo,_Fantasía_arte_digital,_Arte_espacial(720P).mp4') + '?v=78c89541';
   var login = document.getElementById('login');
   if (!login) return;
   var video = null, src = '', asked = false;
