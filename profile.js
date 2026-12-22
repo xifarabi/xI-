@@ -25,7 +25,8 @@
     };
     var ORDER = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['x', 'X'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['website', 'Website']];
     var EXTRA = { x: 'https://x.com/', tiktok: 'https://tiktok.com/@', youtube: 'https://youtube.com/@' };
-    var links = {}, inputs = {};
+    var links = {}, inputs = {}, loaded = false;
+    var COLOR = { facebook: '#1877f2', instagram: 'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)', x: '#000', tiktok: '#000', youtube: '#ff0000', messenger: 'linear-gradient(0deg,#0062ff,#a033ff,#ff5c87)', whatsapp: '#25d366', email: '#ea4335', website: '#2563eb' };
 
     var css = document.createElement('style');
     css.textContent =
@@ -45,7 +46,7 @@
       + '#pfView .pv-no{flex:none;gap:calc(var(--u) * 18);height:calc(var(--u) * 66);padding:0 calc(var(--u) * 20);border-radius:calc(var(--u) * 14);background:#1c1c1e;font-size:calc(var(--u) * 28);font-weight:700}'
       + '.pv-no svg{width:calc(var(--u) * 34);height:calc(var(--u) * 34);color:#aaa}'
       + '.pv-socs{display:flex;gap:calc(var(--u) * 35);overflow-x:auto;padding:calc(var(--u) * 40) calc(var(--u) * 39) 24px;scrollbar-width:none}.pv-socs::-webkit-scrollbar{display:none}'
-      + '#pfView .pv-soc{flex:none;width:calc(var(--u) * 108);height:calc(var(--u) * 108);border-radius:50%;background:#2a2a2a;color:#bdbdbd}'
+      + '#pfView a.pv-soc{flex:none;width:calc(var(--u) * 108);height:calc(var(--u) * 108);border-radius:50%;box-sizing:border-box;border:1px solid rgba(255,255,255,.18);color:#fff}'
       + '.pv-soc svg{width:44%;height:44%}';
     document.head.appendChild(css);
 
@@ -80,7 +81,9 @@
       var mail = $('pfMail2').textContent;
       user.textContent = mail.indexOf('@') > 0 ? mail.split('@')[0] : '';
       var n = number();
-      no.firstChild.textContent = n ? n.charAt(0) + new Array(n.length).join('*') : '-';
+      /* full number, or only the first digit when "Hide my number" is saved */
+      var hide = !loaded || links.hide_no === '1';
+      no.firstChild.textContent = !n ? '-' : hide ? n.charAt(0) + new Array(n.length).join('*') : n;
     }
     var watch = new MutationObserver(sync);
     ['pfAv', 'pfName', 'pfMail2', 'pfNo'].forEach(function (id) { watch.observe($(id), { childList: true, characterData: true, subtree: true }); });
@@ -96,12 +99,16 @@
     }
     function paint() {
       socs.textContent = '';
+      /* only the saved links, each in its own colour */
       ORDER.forEach(function (r) {
-        var url = links[r[0]], n = mk(url ? 'a' : 'button', 'pv-soc no-rip', ICON[r[0]], r[1]);
-        if (url) { n.href = url; n.target = '_blank'; n.rel = 'noopener noreferrer'; }
-        else n.addEventListener('click', function () { $('pfPen').click(); });
+        var url = links[r[0]];
+        if (!url) return;
+        var n = mk('a', 'pv-soc no-rip', ICON[r[0]], r[1]);
+        n.href = url; n.target = '_blank'; n.rel = 'noopener noreferrer';
+        n.style.background = COLOR[r[0]];
         socs.appendChild(n);
       });
+      sync();
     }
 
     menu.addEventListener('click', function () { $('pfBack').click(); });
@@ -154,13 +161,13 @@
           if (u === null) return Promise.reject(new Error('bad link'));
           if (u) all[k] = u;
         }
-        return rpc(fn, { p_links: all }).then(function (r) { links = all; fill(); paint(); return r; });
+        return rpc(fn, { p_links: all }).then(function (r) { links = all; loaded = true; fill(); paint(); return r; });
       }
       var p = rpc.apply(this, arguments);
       if (fn === 'goyame_socials_get') {
         p.then(function (l) {
           if (String(args.p_no) !== mine && String(args.p_no) !== number()) return;
-          links = l || {}; fill(); paint();
+          links = l || {}; loaded = true; fill(); paint();
         }, function () {});
       }
       return p;
@@ -170,7 +177,7 @@
         mine = String(n || '');
         if (mine && !number()) $('pfNo').textContent = mine;
         return rpc('goyame_socials_get', { p_no: mine });
-      }).then(function (l) { links = l || {}; fill(); paint(); }).catch(function () {});
+      }).then(function (l) { links = l || {}; loaded = true; fill(); paint(); }).catch(function () {});
     }
     new MutationObserver(function () {
       var open = document.body.classList.contains('pf-open');
