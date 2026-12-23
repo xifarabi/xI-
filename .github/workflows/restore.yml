@@ -1,0 +1,22 @@
+name: restore to 13:21
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/restore.yml]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          T=923e6876e53c31c109366364269a19ab2db7aa2b
+          git diff --no-renames --name-only --diff-filter=A $T HEAD -- . ':(exclude).github' | xargs -r -d '\n' git rm -q --
+          git checkout $T -- . ':(exclude).github'
+          git config user.name xI
+          git config user.email galaxy.farabi.7x7@gmail.com
+          git commit -m "Restore the code from 13:21"
+          git push
