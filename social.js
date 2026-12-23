@@ -38,7 +38,7 @@
 
   function init() {
     var $ = function (id) { return document.getElementById(id); };
-    var body = document.querySelector('#pfPage .pf-body');
+    var body = document.querySelector('.sp-body');
     if (!body || !window.GOYAME_RPC || $('scEdit')) return;
     var rpc = window.GOYAME_RPC;
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
@@ -54,28 +54,35 @@
     css.textContent =
       '.sc-row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding:22px 16px}.sc-row:empty{display:none}'
       + '.sc-item{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;font-size:11px;color:#8e8e93;text-decoration:none;text-align:center}'
-      + '#pfPage .sc-ic,.sc-row .sc-ic{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:none;filter:none}'
+      + '#scPage .sc-ic,.sc-row .sc-ic{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:none;filter:none}'
       + '.sc-ic svg{width:56%;height:56%;fill:currentColor}'
-      + '#pfPage:not(.editing) #scEdit{display:none}#scEdit{margin-top:24px;text-align:left}'
-      + '.sc-h{font-size:13px;color:rgba(255,255,255,.5)}'
+      + '#scPage{position:fixed;inset:0;z-index:4200;display:none;overflow-y:auto;background:#000;color:#fff;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}'
+      + '#scPage.on{display:block}#scEdit{max-width:480px;margin:0 auto;padding-top:12px}'
       + '.sc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}'
       + '.sc-pick{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#8e8e93}.sc-pick.on{color:#34c759;font-weight:700}'
       + '#scForm{margin-top:14px}#scForm[hidden]{display:none}'
       + '#scForm input{width:100%;padding:12px 14px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:transparent;color:#fff;font:inherit;font-size:16px}'
       + '.sc-acts{display:flex;gap:10px;margin-top:10px}'
-      + '#pfPage .sc-acts button{flex:1;padding:12px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:#000;color:#fff}'
-      + '#pfPage .sc-acts .sc-save{background:#fff;color:#000}';
+      + '#scPage .sc-acts button{flex:1;padding:12px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:#000;color:#fff}'
+      + '#scPage .sc-acts .sc-save{background:#fff;color:#000}';
     document.head.appendChild(css);
 
-    /* editor inside the profile edit form */
+    /* editor: its own page, opened from Settings */
     var box = el('div'), grid = el('div', 'sc-grid'), form = el('div'), input = el('input');
     box.id = 'scEdit'; form.id = 'scForm'; form.hidden = true;
     input.type = 'text'; input.maxLength = 190; input.autocomplete = 'off'; input.autocapitalize = 'none'; input.spellcheck = false;
     var acts = el('div', 'sc-acts'), bDel = el('button', 'no-rip', 'Remove'), bSave = el('button', 'sc-save no-rip', 'Add');
     bDel.type = bSave.type = 'button';
     acts.appendChild(bDel); acts.appendChild(bSave); form.appendChild(input); form.appendChild(acts);
-    box.appendChild(el('div', 'sc-h', 'Social links')); box.appendChild(grid); box.appendChild(form);
-    body.insertBefore(box, body.querySelector('.pf-hidecard'));
+    box.appendChild(grid); box.appendChild(form);
+
+    function icon(paths) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; }
+    var row = el('button', 'sp-row'), page = el('div'), top = el('div', 'pf-top'), back = el('button', 'sr-btn pf-back');
+    row.type = back.type = 'button'; page.id = 'scPage'; back.setAttribute('aria-label', 'Back');
+    row.innerHTML = icon('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>') + '<span class="sp-label">Social links</span>';
+    back.innerHTML = icon('<path d="M15 18l-6-6 6-6"/>');
+    top.appendChild(back); top.appendChild(el('div', 'pf-head', 'Social links'));
+    page.appendChild(top); page.appendChild(box); body.appendChild(row); document.body.appendChild(page);
 
     var mineRow = el('div', 'sc-row'), links = {}, cur = null, busy = false, ownSeq = 0, otherSeq = 0, picks = {};
     function fillRow(row, data) {
@@ -97,6 +104,7 @@
       b.type = 'button'; picks[p.k] = w;
       w.appendChild(b); w.appendChild(el('span', '', p.n)); grid.appendChild(w);
       b.addEventListener('click', function () {
+        if (!loaded) return;
         cur = p; form.hidden = false;
         input.value = saved(links, p);
         input.placeholder = p.k === 'whatsapp' ? 'Number with country code' : p.n + ' link or username';
@@ -108,6 +116,20 @@
     function fetchLinks() {
       return rpc('goyame_my_profile').then(function (no) { return rpc('goyame_socials_get', { p_no: String(no) }); });
     }
+    var loaded = false, pageSeq = 0;
+    function closePage() { pageSeq++; page.classList.remove('on'); }
+    row.addEventListener('click', function () {
+      var my = ++pageSeq;
+      links = {}; cur = null; loaded = false; form.hidden = true; paint();
+      page.classList.add('on'); page.scrollTop = 0;
+      try { history.pushState({ gsocial: 1 }, ''); } catch (e) {}
+      fetchLinks().then(function (l) { if (my === pageSeq) { links = l || {}; loaded = true; paint(); } })
+        .catch(function () { if (my === pageSeq) toast('Something Went Wrong', 'Check your internet and try again.', 'err'); });
+    });
+    back.addEventListener('click', function () { if (history.state && history.state.gsocial) history.back(); else closePage(); });
+    window.addEventListener('popstate', closePage);
+    window.addEventListener('galaxy:logout', closePage);
+
     /* read what is on the server first, then change only this one key (hide_no stays) */
     function change(key, url) {
       if (busy) return;
