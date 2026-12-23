@@ -16,7 +16,7 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
-/* Refresh: the page you were on comes back without sliding in again, with a soft fade. */
+/* Refresh: a grey loading screen covers everything until the page you were on is back, then it fades away. */
 (function () {
   var signed = false, view = null;
   try {
@@ -24,25 +24,35 @@ window.GX_CONFIG = {
     signed = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });
   } catch (e) {}
   if (!signed || !view) return;
-  var root = document.documentElement, pages = '.page,.ch-page,.pf-page,.sp-tab,.sr-tab';
+  var root = document.documentElement;
   var css = document.createElement('style');
   css.textContent = 'html.gx-calm body *{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important}'
-    + 'html.gx-calm :is(' + pages + '){opacity:0!important}';
+    + '.gx-cover{position:fixed;inset:0;z-index:2147483004;background:#1c1c1e;transition:opacity .3s ease}'
+    + '.gx-cover::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-20px 0 0 -20px;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;border-radius:50%;animation:gxTurn .8s linear infinite}'
+    + '@keyframes gxTurn{to{transform:rotate(360deg)}}';
   document.head.appendChild(css);
+  var cover = document.createElement('div');
+  cover.className = 'gx-cover';
+  cover.setAttribute('role', 'status');
+  cover.setAttribute('aria-label', 'Loading');
+  root.appendChild(cover);
   root.classList.add('gx-calm');
-  var start = Date.now();
+  var start = Date.now(), done = false;
   function show() {
+    if (done) return;
+    done = true;
     root.classList.remove('gx-calm');
-    Array.prototype.forEach.call(document.querySelectorAll(pages), function (n) {
-      if (n.animate) n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: 280, easing: 'ease-out' });
-    });
+    cover.style.opacity = '0';
+    cover.style.pointerEvents = 'none';
+    setTimeout(function () { cover.remove(); }, 350);
   }
   (function wait() {
     var b = document.body, login = document.getElementById('login');
     var ready = b && b.classList.contains('in-app') && b.classList.contains('mfa-ok') && window.__gxRestoring === false;
+    /* the two-step code box or the login page must never stay covered */
     var stop = document.querySelector('.mfs') || (document.readyState === 'complete' && login && !login.classList.contains('hidden'));
-    if (ready) setTimeout(show, 450);
-    else if (stop || Date.now() - start > 6000) show();
+    if (ready) setTimeout(show, 500);
+    else if (stop || Date.now() - start > 15000) show();
     else setTimeout(wait, 100);
   })();
 })();
