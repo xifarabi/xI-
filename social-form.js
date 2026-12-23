@@ -10,8 +10,11 @@
     twitch: /(^|\.)twitch\.tv$/, spotify: /(^|\.)spotify\.com$/, email: /^(www\.|mail\.)?gmail\.com$/
   };
   var BEFORE = { tiktok: '@', youtube: '@', threads: '@', snapchat: 'add/', linkedin: 'in/', reddit: 'user/', spotify: 'user/' };
-  /* these use the logo of the site itself; the others have their own coloured logo */
-  var FETCH = /^(website|snapchat|pinterest|reddit|threads|discord)$/;
+  /* where the real logo is taken from, when it is not the address of the link itself */
+  var LOGO_OF = { whatsapp: 'whatsapp.com', telegram: 'telegram.org', messenger: 'messenger.com', youtube: 'youtube.com', email: 'mail.google.com' };
+  /* how big the logo is drawn in the round badge: above 1 cuts off its empty edge or square corners,
+     below 1 keeps a wide logo whole */
+  var ZOOM = { x: 1.3, instagram: 1.3, tiktok: 1.3, linkedin: 1.3, snapchat: 1.2, whatsapp: 1.12, facebook: 1.05, telegram: 1.05, youtube: 0.8, email: 0.68 };
   function parse(v) {
     try {
       var u = new URL('https://' + v.trim().replace(/^https?:\/\//i, ''));
@@ -22,13 +25,13 @@
   function bare(host) { return host.replace(/^(www|m)\./, ''); }
   function title(host) { var n = bare(host).split('.')[0]; return n.charAt(0).toUpperCase() + n.slice(1); }
 
-  /* fills the round badge with the site's logo. done(false): no logo found, the badge is left as it was */
-  function logo(a, host, done) {
+  /* fills the round badge with the site's own logo. done(false): no logo found, the badge is left as it was */
+  function logo(a, host, key, done) {
     var img = new Image();
-    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;transform:scale(' + (ZOOM[key] || 1) + ')';
     img.onload = function () {
       var found = img.naturalWidth > 16; /* a 16px picture is the service's "unknown site" globe */
-      if (found) { var b = a.querySelector('.soc'); b.textContent = ''; b.style.background = '#fff'; b.style.overflow = 'hidden'; b.appendChild(img); }
+      if (found) { var b = a.querySelector('.soc'); b.textContent = ''; b.style.background = '#fff'; b.style.overflow = 'hidden'; b.style.border = '0'; b.appendChild(img); }
       if (done) done(found);
     };
     img.onerror = function () { if (done) done(false); };
@@ -47,13 +50,13 @@
     soc.entries = function (links) {
       return entries(links).map(function (e) {
         var u = e.k === 'email' ? null : parse(e.url);
-        if (e.k === 'email' && /@gmail\.com$/i.test(e.url)) e.n = 'Gmail';
-        if (u && FETCH.test(e.k)) e.logo = u.hostname;
+        if (e.k === 'email' && /@gmail\.com$/i.test(e.url)) { e.n = 'Gmail'; e.logo = LOGO_OF.email; }
+        if (u) e.logo = LOGO_OF[e.k] || u.hostname;
         if (u && e.k === 'website') { e.n = title(u.hostname); e.p = { k: 'website', c: '#2563eb', i: '<b style="font-size:26px">' + e.n.charAt(0) + '</b>' }; }
         return e;
       });
     };
-    soc.link = function (e) { var a = link(e); if (e.logo) logo(a, e.logo); return a; };
+    soc.link = function (e) { var a = link(e); if (e.logo) logo(a, e.logo, e.k); return a; };
     window.__socRow = function (el, links) {
       el.textContent = '';
       soc.entries(links).forEach(function (e) { el.appendChild(soc.link(e)); });
@@ -99,7 +102,7 @@
     /* runs a moment after typing stops */
     function find() {
       var u = parse(input.value), mine = turn;
-      var missing = '<path d="M9.2 9a3 3 0 1 1 4.3 2.7c-1 .5-1.5 1.200-1.500 2.300M12 18h.01"/><circle cx="12" cy="12" r="10"/>';
+      var missing = '<path d="M9.2 9a3 3 0 1 1 4.3 2.7c-1 .5-1.5 1.2-1.5 2.3M12 18h.01"/><circle cx="12" cy="12" r="10"/>';
       if (!u) { note(missing, 'Not found'); return; }
       host = u.hostname; key = keyOf(host); show(mk('div', 'sf-load')); slot.firstChild.innerHTML = '<i></i><i></i><i></i>';
       var probe = {}; probe[key] = key === 'email' ? 'mailto:a@gmail.com' : 'https://' + host + '/a';
@@ -110,11 +113,9 @@
         turn++; clearTimeout(timer); go.disabled = false;
         if (found) show(a); else note(missing, 'Not found');
       }
-      if (FETCH.test(key)) {
-        /* a known app keeps its own logo even if the check fails */
-        logo(a, host, function (found) { ready(found || key !== 'website'); });
-        timer = setTimeout(function () { ready(key !== 'website'); }, 8000);
-      } else timer = setTimeout(function () { ready(true); }, 700);
+      /* a known app still shows if its logo cannot load */
+      logo(a, e.logo || host, key, function (found) { ready(found || key !== 'website'); });
+      timer = setTimeout(function () { ready(key !== 'website'); }, 8000);
     }
     function account() {
       var v = input.value.trim();
