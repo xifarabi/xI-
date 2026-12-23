@@ -280,10 +280,10 @@
   setInterval(function () { if (!homeEl.classList.contains('hidden') && !document.hidden) { fetchPresence((homeRows || []).map(function (r) { return String(r.user_no); }).concat(getSaved().map(function (u) { return u.no; }))).then(paintHome); } }, 20000);
 
   /* ---------- other person's profile ---------- */
-  var pv = el('div', 'pv'), pvCard = el('div', 'pv-card'), pvAv = el('span', 'av'), pvName = el('b'), pvNo = el('span', 'pv-no hid'), pvSeen = el('span', 'pv-seen'), pvSoc = el('div', 'pv-soc'), pvClose = el('button', 'sr-btn ch-back no-rip pv-back');
+  var pv = el('div', 'pv'), pvCard = el('div', 'pv-card'), pvAv = el('span', 'av'), pvName = el('b'), pvNo = el('span', 'pv-no hid'), pvSeen = el('span', 'pv-seen'), pvClose = el('button', 'sr-btn ch-back no-rip pv-back');
   pvClose.type = 'button'; pvClose.setAttribute('aria-label', 'Back');
   pvClose.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
-  pvCard.appendChild(pvAv); pvCard.appendChild(pvName); pvCard.appendChild(pvSeen); pvCard.appendChild(pvNo); pvCard.appendChild(pvSoc);
+  pvCard.appendChild(pvAv); pvCard.appendChild(pvName); pvCard.appendChild(pvSeen); pvCard.appendChild(pvNo);
   pv.appendChild(pvClose); pv.appendChild(pvCard);
   pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-modal', 'true'); document.body.appendChild(pv);
   pvNo.setAttribute('role', 'button');
@@ -304,9 +304,8 @@
     pvName.textContent = peer.name || 'User'; pvNo.className = 'pv-no hid'; pvSeen.textContent = ''; pvSeen.className = 'pv-seen';
     var who0 = peer.no; fetchPresence([who0]).then(function () { if (pvOpen && peer && peer.no === who0) paintPv(); });
     avatarInto(pvAv, peer.avatar, peer.name);
-    pvSoc.textContent = ''; var who = peer.no;
+    var who = peer.no;
     rpc('goyame_socials_get', { p_no: String(who) }).then(function (l) { if (!(pvOpen && peer && peer.no === who)) return;
-      if (window.__socRow) window.__socRow(pvSoc, l);
       if (!(l && l.hide_no === '1')) { pvNo.textContent = who; pvNo.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'); pvNo.className = 'pv-no'; }
     }).catch(function () {});
     pvOpen = true; pv.classList.add('show');
