@@ -1,17 +1,15 @@
-/* Profile page: cover, photo, name and number. The pencil opens the edit form. */
+/* Profile page: cover, photo, name and number. The pencil turns on editing on the same page. */
 (function () {
   function init() {
     var page = document.getElementById('pfPage');
-    if (!page || document.getElementById('pfView') || !window.GOYAME_RPC) return;
+    if (!page || !window.GOYAME_RPC) return;
     var $ = function (id) { return document.getElementById(id); };
     var T = function (s) { return window.T ? window.T(s) : s; };
     function svg(d, line) {
       return '<svg viewBox="0 0 24 24" aria-hidden="true" ' + (line ? 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"') + '>' + d + '</svg>';
     }
     var ICON = {
-      menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>', 1),
       share: svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', 1),
-      pen: svg('<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>', 1),
       copy: svg('<rect x="9" y="7" width="11" height="14" rx="2"/><path d="M5 17V5a2 2 0 0 1 2-2h8"/>', 1)
     };
     var links = {}, loaded = false;
@@ -19,7 +17,6 @@
     var css = document.createElement('style');
     css.textContent =
       '#pfView{--u:calc(min(100vw,480px) / 672);position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:#000;color:#fff;text-align:left;z-index:2}'
-      + '#pfPage.editing #pfView{display:none}#pfPage:not(.editing) .pf-top,#pfPage:not(.editing) .pf-body{visibility:hidden}'
       + '.gp-box{position:relative;width:calc(var(--u) * 672);margin:0 auto}'
       + '.gp-cover{height:calc(var(--u) * 391);border-radius:calc(var(--u) * 28);background:linear-gradient(105deg,transparent 55%,rgba(0,0,0,.65)),linear-gradient(60deg,#1f74ad,#465bc4 38%,#7043dd 62%,#3b2468)}'
       + '#pfView button{display:flex;align-items:center;justify-content:center;width:auto;margin:0;padding:0;border:0;color:#fff;font:inherit;text-decoration:none;filter:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}'
@@ -33,6 +30,13 @@
       + '.gp-user{font-size:calc(var(--u) * 24);font-weight:600;color:#8e8e93;word-break:break-all}'
       + '#pfView .gp-no{flex:none;gap:calc(var(--u) * 18);height:calc(var(--u) * 66);padding:0 calc(var(--u) * 20);border-radius:calc(var(--u) * 14);background:#1c1c1e;font-size:calc(var(--u) * 28);font-weight:700}'
       + '.gp-no svg{width:calc(var(--u) * 34);height:calc(var(--u) * 34);color:#aaa}'
+      + '#pfView .gp-back{left:calc(var(--u) * 36)}#pfView .gp-share{right:calc(var(--u) * 128)}#pfView .gp-pen{right:calc(var(--u) * 36)}'
+      + '#pfView .pf-cam svg{width:17px;height:17px}.gp-who .pf-in,#pfView .gp-namepen,.gp-edit,#pfView .pf-cam{display:none}'
+      + '#pfPage.editing #pfView .pf-cam{display:flex}#pfPage.editing .gp-edit{display:block;margin:0 calc(var(--u) * 26) 32px}'
+      + '#pfPage.editing .gp-who{display:flex;align-items:center;gap:8px;flex:1}#pfPage.editing #pfView .gp-namepen{display:flex;flex:none;background:none}.gp-namepen svg{width:18px;height:18px}'
+      + '#pfPage.editing.naming .gp-name{display:none}#pfPage.editing.naming .pf-in{display:block;border-bottom:1px solid #fff}'
+      + '#pfPage.editing #pfView .gp-no{color:#8e8e93}'
+      + '#pfView .pf-link{margin:0 auto 10px}#pfView .pf-link.hidden{display:none}#pfView .pf-save{width:100%;padding:14px;border-radius:12px;background:#fff;color:#000}'
       /* another person's profile */
       + '.pv.gp{--u:calc(min(100vw,480px) / 672);display:block;padding:0;overflow-x:hidden;background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}'
       + '.pv.gp .pv-card{position:relative;width:calc(var(--u) * 672);margin:0 auto;text-align:left}'
@@ -54,34 +58,21 @@
       if (label) n.setAttribute('aria-label', label);
       return n;
     }
-    var view = mk('div'), box = mk('div', 'gp-box');
-    view.id = 'pfView';
-    var menu = mk('button', 'gp-top no-rip', ICON.menu, 'Menu');
-    var share = mk('button', 'gp-top no-rip', ICON.share, 'Share');
-    var edit = mk('button', 'gp-top no-rip', ICON.pen, 'Edit');
-    menu.style.left = 'calc(var(--u) * 36)';
-    share.style.right = 'calc(var(--u) * 128)';
-    edit.style.right = 'calc(var(--u) * 36)';
-    var av = mk('button', 'gp-av no-rip', '<span class="av"></span>', 'Change photo');
-    var row = mk('div', 'gp-row'), who = mk('div', 'gp-who'), name = mk('div', 'gp-name'), user = mk('div', 'gp-user');
-    var no = mk('button', 'gp-no no-rip', '<span></span>' + ICON.copy, 'Copy number');
-    who.appendChild(name); who.appendChild(user); row.appendChild(who); row.appendChild(no);
-    [mk('div', 'gp-cover'), menu, $('pfViews'), share, edit, av, row].forEach(function (n) { if (n) box.appendChild(n); });
-    view.appendChild(box); page.appendChild(view);
+    var view = $('pfView'), share = $('gpShare'), no = $('gpNo'), name = $('pfName');
 
-    function number() { var v = $('pfNo').textContent.trim(); return /\d/.test(v) ? v : ''; }
+    function number() { return $('pfNo').dataset.no || ''; }
     function sync() {
-      av.firstChild.innerHTML = $('pfAv').innerHTML;
-      name.textContent = $('pfName').textContent || 'Name';
-      var mail = $('pfMail2').textContent;
-      user.textContent = mail.indexOf('@') > 0 ? mail.split('@')[0] : '';
       var n = number();
       /* full number, or only the first digit when "Hide my number" is saved */
       var hide = !loaded || links.hide_no === '1';
-      no.firstChild.textContent = !n ? '-' : hide ? n.charAt(0) + new Array(n.length).join('*') : n;
+      var text = !n ? '-' : hide ? n.charAt(0) + new Array(n.length).join('*') : n;
+      if ($('pfNo').textContent !== text) $('pfNo').textContent = text;
     }
-    var watch = new MutationObserver(sync);
-    ['pfAv', 'pfName', 'pfMail2', 'pfNo'].forEach(function (id) { watch.observe($(id), { childList: true, characterData: true, subtree: true }); });
+    new MutationObserver(sync).observe($('pfNo'), { attributes: true, attributeFilter: ['data-no'] });
+    $('gpNamePen').addEventListener('click', function () { page.classList.add('naming'); $('pfNameIn').focus(); });
+    new MutationObserver(function () {
+      if (!page.classList.contains('editing')) page.classList.remove('naming');
+    }).observe(page, { attributes: true, attributeFilter: ['class'] });
 
     function toast(title, msg) {
       var t = mk('div'); t.textContent = T(msg || title);
@@ -92,9 +83,6 @@
       if (!navigator.clipboard) return toast('Could not copy');
       navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, function () { toast('Could not copy'); });
     }
-    menu.addEventListener('click', function () { $('pfBack').click(); });
-    edit.addEventListener('click', function () { $('pfPen').click(); });
-    av.addEventListener('click', function () { $('pfPen').click(); });
     no.addEventListener('click', function () { if (number()) copy(number()); });
     share.addEventListener('click', function () {
       var lines = [name.textContent];
@@ -128,7 +116,7 @@
     function load() {
       rpc('goyame_my_profile').then(function (n) {
         mine = String(n || '');
-        if (mine && !number()) $('pfNo').textContent = mine;
+        if (mine && !number()) $('pfNo').dataset.no = mine;
         return rpc('goyame_socials_get', { p_no: mine });
       }).then(function (l) { links = l || {}; loaded = true; sync(); }).catch(function () {});
     }
