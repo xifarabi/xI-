@@ -16,6 +16,37 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
+/* Refresh: the page you were on comes back without sliding in again, with a soft fade. */
+(function () {
+  var signed = false, view = null;
+  try {
+    view = sessionStorage.getItem('gx_view');
+    signed = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });
+  } catch (e) {}
+  if (!signed || !view) return;
+  var root = document.documentElement, pages = '.page,.ch-page,.pf-page,.sp-tab,.sr-tab';
+  var css = document.createElement('style');
+  css.textContent = 'html.gx-calm body *{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important}'
+    + 'html.gx-calm :is(' + pages + '){opacity:0!important}';
+  document.head.appendChild(css);
+  root.classList.add('gx-calm');
+  var start = Date.now();
+  function show() {
+    root.classList.remove('gx-calm');
+    Array.prototype.forEach.call(document.querySelectorAll(pages), function (n) {
+      if (n.animate) n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: 280, easing: 'ease-out' });
+    });
+  }
+  (function wait() {
+    var b = document.body, login = document.getElementById('login');
+    var ready = b && b.classList.contains('in-app') && b.classList.contains('mfa-ok') && window.__gxRestoring === false;
+    var stop = document.querySelector('.mfs') || (document.readyState === 'complete' && login && !login.classList.contains('hidden'));
+    if (ready) setTimeout(show, 450);
+    else if (stop || Date.now() - start > 6000) show();
+    else setTimeout(wait, 100);
+  })();
+})();
+
 /* Login page video background (see bg-video.js) and the back arrow of the sign-in pages (see su-back.js). */
 ['/bg-video.js', '/su-back.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
