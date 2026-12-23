@@ -63,12 +63,20 @@ window.addEventListener('load', function () {
   back.innerHTML = svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
   button('Edit profile', '<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>', 36, function () {
     name.click();
-    var share = line('Share profile');
-    if (!share) return;
-    share.remove();
+    if (!line('Share profile')) return;
+    /* the circles show the sites not added yet; when all are added, the first five */
+    stack.click();
+    var all = {}, todo = [], order = ['x', 'facebook', 'whatsapp', 'instagram', 'tiktok', 'youtube', 'telegram', 'messenger', 'snapchat', 'linkedin', 'discord', 'threads'];
+    [].forEach.call(panel.querySelectorAll('.gx-item'), function (item) {
+      var ic = item.querySelector('.gx-ic'), k = ic.className.replace('gx-ic gx-', '');
+      all[k] = ic.cloneNode(true);
+      if (item.querySelector('i').textContent === 'Add') todo.push(k);
+    });
+    name.click();
+    line('Share profile').remove();
     var links = document.createElement('button');
     links.type = 'button'; links.className = 'gx-line no-rip'; links.innerHTML = '<span class="gx-t"><b>Social links</b></span>';
-    [].slice.call(stack.querySelectorAll('.gx-ic')).slice(0, 4).forEach(function (i) { links.appendChild(i.cloneNode(true)); });
+    order.filter(function (k) { return !todo.length || todo.indexOf(k) >= 0; }).slice(0, 5).forEach(function (k) { if (all[k]) links.appendChild(all[k]); });
     links.addEventListener('click', function () { stack.click(); });
     panel.insertBefore(links, panel.children[1]);
   });
