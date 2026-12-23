@@ -45,3 +45,6 @@ window.GX_CONFIG = {
 
 /* Profile page design (see profile.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/profile.js' }));
+
+/* Social links (see social.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social.js' }));
