@@ -97,15 +97,12 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
 /* Social links (see social.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social.js' }));
 
-/* Settings > Social links (see social-settings.js). */
-document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social-settings.js' }));
-
 /* Make the logos look like the real ones. */
 (function () {
   var el = document.createElement('style');
   el.textContent =
     /* no ring: it made a pale line along the edge of the gradient logos */
-    '#pfPage .sc-ic,.sc-row .sc-ic{border:0!important}'
+    '#scPage .sc-ic,.sc-row .sc-ic{border:0!important}'
     + '.sc-ic[aria-label="Messenger"]{background:radial-gradient(circle at 20% 100%,#0099ff 0%,#a033ff 60%,#ff5280 90%,#ff7061 100%)!important}'
     + '.sc-ic[aria-label="Instagram"]{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)!important}'
     + '.sc-ic[aria-label="TikTok"] svg{filter:drop-shadow(-1.5px -1px 0 #25f4ee) drop-shadow(1.5px 1px 0 #fe2c55)}'
