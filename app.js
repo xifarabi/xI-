@@ -660,8 +660,11 @@
       Array.prototype.forEach.call(document.querySelectorAll('.vc-ava[data-me] .av'), function (n) { setAvatar(n, url, name); });
       $('spName').textContent = name; $('spMail').textContent = email;
       $('pfName').textContent = name;
+      $('pfNameIn').value = name; $('pfNameIn').dataset.orig = name;
       $('pfMail2').textContent = email || '-';
-      window.__customAvatar = !!m.custom_avatar;
+      $('pfProv').innerHTML = PROV_LOGO[prov] || ''; $('pfProv').title = provName;
+      $('pfReset').classList.toggle('hidden', !m.custom_avatar);
+      $('pfSave').disabled = true;
     }
   }
   function loadMyNo() {
@@ -669,6 +672,19 @@
       if (r && !r.error && r.data) $('pfNo').textContent = String(r.data);
     }).catch(function () {});
   }
+  /* ----- view / edit mode ----- */
+  var pfEditing = false, PEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>', X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  function setEdit(on, revert) {
+    pfEditing = on; $('pfPage').classList.toggle('editing', on);
+    $('pfNameIn').readOnly = !on; $('pfHide').disabled = !on;
+    if (revert) {
+      $('pfNameIn').value = $('pfNameIn').dataset.orig || '';
+      $('pfHide').checked = $('pfHide').dataset.orig === '1';
+      syncSave();
+    }
+    $('pfPen').innerHTML = on ? X_SVG : PEN_SVG; $('pfPen').setAttribute('aria-label', on ? 'Cancel' : 'Edit');
+  }
+  $('pfPen').addEventListener('click', function () { setEdit(!pfEditing, pfEditing); });
   /* ----- who looked at my profile ----- */
   var vwRows = [], vwSheet = null;
   function vwMk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -721,6 +737,8 @@
     loadViewers();
     document.body.classList.add('pf-open');
     $('pfPage').removeAttribute('inert');
+    setEdit(false, true);
+    loadHide();
     $('pfPage').setAttribute('aria-hidden', 'false');
     try { history.pushState({ gprofile: 1 }, ''); } catch (e) {}
   }
@@ -756,6 +774,45 @@
       img.src = url;
     });
   }
+  function nameChanged() { var i = $('pfNameIn'); return i.value.trim() !== (i.dataset.orig || ''); }
+  function hideChanged() { return $('pfHide').checked !== ($('pfHide').dataset.orig === '1'); }
+  $('pfHide').addEventListener('change', syncSave);
+  function syncSave() { $('pfSave').disabled = !(nameChanged() || hideChanged()); }
+  function getHide() {
+    return window.GOYAME_RPC('goyame_my_profile').then(function (no) { return window.GOYAME_RPC('goyame_socials_get', { p_no: String(no) }); });
+  }
+  function loadHide() {
+    getHide().then(function (l) {
+      $('pfHide').checked = !!(l && l.hide_no === '1'); $('pfHide').dataset.orig = $('pfHide').checked ? '1' : '0';
+      syncSave();
+    }).catch(function () {});
+  }
+  /* the server keeps "Hide my number" in an older shared record: change only hide_no and leave the rest */
+  function saveHide(hide) {
+    return getHide().then(function (l) {
+      var data = Object.assign({}, l);
+      if (hide) data.hide_no = '1'; else delete data.hide_no;
+      return window.GOYAME_RPC('goyame_socials_set', { p_links: data });
+    });
+  }
+  $('pfNameIn').addEventListener('input', syncSave);
+  $('pfSave').addEventListener('click', function () {
+    var v = $('pfNameIn').value.trim();
+    var hide = $('pfHide').checked;
+    $('pfSave').disabled = true;
+    showToast('Please Wait', 'Saving…', 'load');
+    Promise.resolve(nameChanged() ? updateMeta({ custom_name: v || null }) : null).then(function () {
+      return hideChanged() ? saveHide(hide) : null;
+    }).then(function () {
+      $('pfHide').dataset.orig = hide ? '1' : '0';
+      syncSave(); setEdit(false, false);
+      showToast('Saved', 'Your profile was updated.', 'ok');
+    }).catch(function () {
+      syncSave();
+      showToast('Something Went Wrong', 'Could not save. Check your internet and try again.', 'err');
+    });
+  });
+  $('pfAvBtn').addEventListener('click', function () { $('pfFile').click(); });
   $('pfFile').addEventListener('change', function () {
     var f = this.files && this.files[0];
     this.value = '';
@@ -779,10 +836,14 @@
       showToast('Something Went Wrong', nb ? 'Photo upload is not set up on the server yet.' : 'Could not upload the photo. Please try again.', 'err');
     });
   });
-  window.GX_PROFILE = {
-    rename: function (v) { return updateMeta({ custom_name: v || null }); },
-    resetPhoto: function () { return updateMeta({ custom_avatar: null }); }
-  };
+  $('pfReset').addEventListener('click', function () {
+    showToast('Please Wait', 'Saving…', 'load');
+    updateMeta({ custom_avatar: null }).then(function () {
+      showToast('Saved', 'Your photo was updated.', 'ok');
+    }).catch(function () {
+      showToast('Something Went Wrong', 'Could not reach the server. Check your internet and try again.', 'err');
+    });
+  });
   $('spProfile').addEventListener('click', openPF);
   $('pfBack').addEventListener('click', function () { closePF(false); });
   window.addEventListener('popstate', function () { if (pfOpen) closePF(true); });
