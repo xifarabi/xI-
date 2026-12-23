@@ -302,4 +302,13 @@
   }
   if (document.readyState === 'complete') init();
   else window.addEventListener('load', init);
-})();
+})();    function paintStack() {
+      var first = ['x', 'facebook', 'whatsapp'];
+      var all = first.map(function (k) { return P.filter(function (p) { return p.k === k; })[0]; })
+        .concat(P.filter(function (p) { return first.indexOf(p.k) < 0; }));
+      var mine = all.filter(function (p) { return saved(links, p); });
+      var left = all.filter(function (p) { return !saved(links, p); });
+      stack.textContent = '';
+      (left.length ? left : all).slice(0, 5).forEach(function (p) { stack.appendChild(logo(p)); });
+      stack.appendChild(mk('span', 'gx-more', mine.length ? 'Edit' : 'Add links'));
+}
