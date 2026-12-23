@@ -315,7 +315,6 @@ footer {
 .pv-no { margin-top: 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pv-no.hid { display: none !important; }
 .pv-no svg { width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pf-chk { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 4px; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sw-in { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .sw { position: relative; flex: none; width: 51px; height: 31px; border-radius: 999px; background: rgba(255, 255, 255, .22); transition: background .25s var(--ease); }
 .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .35); transition: transform .25s var(--ease); }
@@ -740,39 +739,6 @@ body.sp-open { overflow: hidden; }
   transition: transform .38s var(--ease), visibility 0s linear .38s;
 }
 body.pf-open .pf-page { transform: none; visibility: visible; transition: transform .38s var(--ease); }
-.pf-top { display: flex; align-items: center; gap: 12px; padding: 26px 0 8px; }
-.pf-back { position: static; display: flex; flex: none; }
-.pf-head { font-size: 18px; font-weight: 700; }
-.pf-body { width: 100%; max-width: 480px; margin: 0 auto; padding-top: 22px; text-align: center; }
-.pf-av { width: 104px; height: 104px; margin: 0 auto; font-size: 40px; }
-.pf-name { margin-top: 14px; font-size: 21px; font-weight: 700; word-break: break-word; }
-.pf-mail { margin-top: 4px; font-size: 14px; color: rgba(255, 255, 255, .6); word-break: break-all; }
-.pf-pen { margin-left: auto; position: static; display: flex; flex: none; }
-.pf-page:not(.editing) .pf-cam, .pf-page:not(.editing) #pfReset, .pf-page:not(.editing) .pf-save, .pf-page:not(.editing) .pf-hidecard { display: none; }
-.pf-page:not(.editing) .pf-avbtn, .pf-page:not(.editing) .pf-in { pointer-events: none; }
-.pf-page:not(.editing) .pf-in::placeholder { color: transparent; }
-.pf-card { margin-top: 22px; text-align: left; border: 0; border-radius: 0; background: none; }
-.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 0 4px; font-size: 15px; }
-.pf-row + .pf-row { border-top: 1px solid rgba(255, 255, 255, .16); }
-.pf-k { flex: none; width: 96px; color: rgba(255, 255, 255, .55); }
-.pf-avbtn { position: relative; display: block; margin: 0 auto; padding: 0; border: 0; background: transparent; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
-.pf-avbtn, .sp-prof, .pf-link { filter: none !important; }
-.pf-avbtn:active { opacity: .8; }
-.pf-cam { position: absolute; right: -2px; bottom: -2px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #000; border: 3px solid #000; }
-.pf-cam svg { width: 17px; height: 17px; }
-.pf-link { display: block; margin: 10px auto 0; padding: 4px 8px; border: 0; background: transparent; color: rgba(255, 255, 255, .6); font: inherit; font-size: 13px; text-decoration: underline; }
-.pf-link.hidden { display: none; }
-.pf-in { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; font-size: 15px; text-align: right; }
-.pf-in::placeholder { color: rgba(255, 255, 255, .35); }
-.pf-save { display: block; width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 14px; background: #fff; color: #000; font: inherit; font-size: 15px; font-weight: 700; }
-.pf-save:disabled { opacity: .35; }
-.pf-save:not(:disabled):active { transform: scale(.98); }
-.pf-v { flex: 1; min-width: 0; text-align: right; word-break: break-all; }
-.pf-num { font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
-.pf-em { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: rgba(255, 255, 255, .6); font-size: 14px; }
-.pf-prov { flex: none; display: flex; }
-.pf-prov:empty { display: none; }
-.pf-prov svg { width: 18px; height: 18px; }
 .sp-body { flex: 1 1 auto; }
 .sp-out {
   display: flex;
