@@ -1,4 +1,4 @@
-/* Profile page: cover, photo, name, number and social buttons. The pencil opens the edit form. */
+/* Profile page: cover, photo, name and number. The pencil opens the edit form. */
 (function () {
   function init() {
     var page = document.getElementById('pfPage');
@@ -33,7 +33,6 @@
       + '.gp-user{font-size:calc(var(--u) * 24);font-weight:600;color:#8e8e93;word-break:break-all}'
       + '#pfView .gp-no{flex:none;gap:calc(var(--u) * 18);height:calc(var(--u) * 66);padding:0 calc(var(--u) * 20);border-radius:calc(var(--u) * 14);background:#1c1c1e;font-size:calc(var(--u) * 28);font-weight:700}'
       + '.gp-no svg{width:calc(var(--u) * 34);height:calc(var(--u) * 34);color:#aaa}'
-      + '.gp-socs{display:flex;gap:calc(var(--u) * 35);overflow-x:auto;padding:calc(var(--u) * 40) calc(var(--u) * 39) 24px;scrollbar-width:none}.gp-socs::-webkit-scrollbar{display:none}'
       /* another person's profile */
       + '.pv.gp{--u:calc(min(100vw,480px) / 672);display:block;padding:0;overflow-x:hidden;background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}'
       + '.pv.gp .pv-card{position:relative;width:calc(var(--u) * 672);margin:0 auto;text-align:left}'
@@ -42,7 +41,6 @@
       + '.pv.gp .pv-seen{margin:0 calc(var(--u) * 26);min-height:1.3em;font-size:calc(var(--u) * 24)}'
       + '.pv.gp .pv-card span.pv-no,.pv.gp .gp-mask{position:absolute;right:calc(var(--u) * 26);top:calc(var(--u) * 471);display:flex;align-items:center;height:calc(var(--u) * 66);margin:0;padding:0 calc(var(--u) * 20);border-radius:calc(var(--u) * 14);background:#1c1c1e;color:#fff;font-size:calc(var(--u) * 28);font-weight:700;letter-spacing:0}'
       + '.pv.gp .gp-mask:empty{display:none}'
-      + '.pv.gp .pv-soc{flex-wrap:nowrap;justify-content:flex-start;gap:calc(var(--u) * 35);overflow-x:auto;margin:0;padding:calc(var(--u) * 40) calc(var(--u) * 39) 24px;scrollbar-width:none}.pv.gp .pv-soc:empty{display:none}'
       + '.pv.gp .pv-back,.pv.gp .gp-send{position:absolute;top:calc(var(--u) * 36);width:calc(var(--u) * 72);height:calc(var(--u) * 72);display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:50%;background:rgba(20,20,26,.82);color:#fff;z-index:5}'
       + '.pv.gp .pv-back{left:calc(50% - var(--u) * 300)}.pv.gp .gp-send{width:calc(var(--u) * 72);right:calc(50% - var(--u) * 300)}'
       + '.pv.gp .gp-send svg,.pv.gp .pv-back svg{width:52%;height:52%}';
@@ -67,9 +65,8 @@
     var av = mk('button', 'gp-av no-rip', '<span class="av"></span>', 'Change photo');
     var row = mk('div', 'gp-row'), who = mk('div', 'gp-who'), name = mk('div', 'gp-name'), user = mk('div', 'gp-user');
     var no = mk('button', 'gp-no no-rip', '<span></span>' + ICON.copy, 'Copy number');
-    var socs = mk('div', 'gp-socs');
     who.appendChild(name); who.appendChild(user); row.appendChild(who); row.appendChild(no);
-    [mk('div', 'gp-cover'), menu, $('pfViews'), share, edit, av, row, socs].forEach(function (n) { if (n) box.appendChild(n); });
+    [mk('div', 'gp-cover'), menu, $('pfViews'), share, edit, av, row].forEach(function (n) { if (n) box.appendChild(n); });
     view.appendChild(box); page.appendChild(view);
 
     function number() { var v = $('pfNo').textContent.trim(); return /\d/.test(v) ? v : ''; }
@@ -95,13 +92,6 @@
       if (!navigator.clipboard) return toast('Could not copy');
       navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, function () { toast('Could not copy'); });
     }
-    function paint() {
-      socs.textContent = '';
-      /* only the saved links: round logo with its name under it */
-      window.GX_SOC.entries(links).forEach(function (e) { socs.appendChild(window.GX_SOC.link(e)); });
-      sync();
-    }
-
     menu.addEventListener('click', function () { $('pfBack').click(); });
     edit.addEventListener('click', function () { $('pfPen').click(); });
     av.addEventListener('click', function () { $('pfPen').click(); });
@@ -109,7 +99,6 @@
     share.addEventListener('click', function () {
       var lines = [name.textContent];
       if (number() && !$('pfHide').checked) lines.push('Number: ' + number());
-      window.GX_SOC.entries(links).forEach(function (e) { lines.push(e.n + ': ' + e.url.replace(/^mailto:/, '')); });
       lines.push(location.origin);
       var text = lines.join('\n');
       if (navigator.share) navigator.share({ text: text }).catch(function () {});
@@ -119,7 +108,7 @@
     var rpc = window.GOYAME_RPC, mine = '', mask = null;
     window.GOYAME_RPC = function (fn, args) {
       if (fn === 'goyame_socials_set') {
-        return rpc(fn, args).then(function (r) { links = args.p_links || {}; loaded = true; paint(); return r; });
+        return rpc(fn, args).then(function (r) { links = args.p_links || {}; loaded = true; sync(); return r; });
       }
       var p = rpc.apply(this, arguments);
       if (fn === 'goyame_socials_get') {
@@ -131,7 +120,7 @@
             if (mask) mask.textContent = l && l.hide_no === '1' ? no0.charAt(0) + new Array(no0.length).join('*') : '';
             return;
           }
-          links = l || {}; loaded = true; paint();
+          links = l || {}; loaded = true; sync();
         }, function () {});
       }
       return p;
@@ -141,30 +130,13 @@
         mine = String(n || '');
         if (mine && !number()) $('pfNo').textContent = mine;
         return rpc('goyame_socials_get', { p_no: mine });
-      }).then(function (l) { links = l || {}; loaded = true; paint(); }).catch(function () {});
+      }).then(function (l) { links = l || {}; loaded = true; sync(); }).catch(function () {});
     }
     new MutationObserver(function () {
       var open = document.body.classList.contains('pf-open');
       if (open && !init.open) { view.scrollTop = 0; sync(); load(); }
       init.open = open;
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-    /* opening a social link: the page slides away to the left first */
-    function slideOnVisit(root, box) {
-      box.style.transition = 'transform .3s ease';
-      root.addEventListener('click', function (e) {
-        var a = e.target.closest && e.target.closest('a[href]');
-        if (!a) return;
-        e.preventDefault();
-        box.style.transform = 'translateX(-100%)';
-        setTimeout(function () {
-          if (a.href.indexOf('mailto:') === 0) location.href = a.href;
-          else window.open(a.href, '_blank', 'noopener,noreferrer');
-          setTimeout(function () { box.style.transform = ''; }, 500);
-        }, 300);
-      });
-    }
-    slideOnVisit(socs, box);
 
     /* Another person's profile: the same design, without menu and edit */
     var pv = document.querySelector('.pv');
@@ -178,16 +150,13 @@
       send.addEventListener('click', function () {
         var lines = [card.querySelector('b').textContent], n = card.querySelector('.pv-no');
         if (!n.classList.contains('hid')) lines.push('Number: ' + n.textContent.trim());
-        card.querySelectorAll('.pv-soc a[href]').forEach(function (a) { lines.push(a.href.replace(/^mailto:/, '')); });
         var text = lines.join('\n');
         if (navigator.share) navigator.share({ text: text }).catch(function () {});
         else copy(text);
       });
-      slideOnVisit(card.querySelector('.pv-soc'), card);
-      new MutationObserver(function () { if (!pv.classList.contains('show')) card.style.transform = ''; }).observe(pv, { attributes: true, attributeFilter: ['class'] });
     }
 
-    paint(); sync();
+    sync();
     if (document.body.classList.contains('pf-open')) { init.open = true; load(); }
   }
   if (document.readyState === 'complete') init();

@@ -329,17 +329,6 @@ footer {
 .pv-card span.pv-no { display: block; margin: 6px 0 22px; font-size: 14px; letter-spacing: 1px; color: rgba(255, 255, 255, .6); }
 
 
-/* ===== Social links ===== */
-.pf-soc .pf-in { flex: 1; min-width: 0; padding: 12px 0; border: 0; border-radius: 0; background: none; text-align: left; font-size: 15px; }
-.pf-h { margin: 30px 4px 4px; font-size: 13px; letter-spacing: .04em; color: rgba(255, 255, 255, .45); text-align: left; }
-.pf-soc { display: flex; align-items: center; gap: 14px; padding: 8px 4px; }
-.soc { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.soc svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
-.soc.soc-img svg { width: 44px; height: 44px; fill: none; }
-.soc-email, .soc-website { border: 1px solid rgba(255, 255, 255, .35); box-sizing: border-box; }
-a.soc:active { transform: scale(.92); }
-.pv-soc { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 20px; }
-.pv-soc:empty { display: none; }
 .pv-card { width: min(360px, 100%); }
 .pv-card span.pv-no { margin-bottom: 18px; }
 
@@ -759,8 +748,6 @@ body.pf-open .pf-page { transform: none; visibility: visible; transition: transf
 .pf-name { margin-top: 14px; font-size: 21px; font-weight: 700; word-break: break-word; }
 .pf-mail { margin-top: 4px; font-size: 14px; color: rgba(255, 255, 255, .6); word-break: break-all; }
 .pf-pen { margin-left: auto; position: static; display: flex; flex: none; }
-.pf-soc[hidden] { display: none; }
-.pf-soc:not([hidden]) ~ .pf-soc:not([hidden]) { border-top: 1px solid rgba(255, 255, 255, .16); }
 .pf-page:not(.editing) .pf-cam, .pf-page:not(.editing) #pfReset, .pf-page:not(.editing) .pf-save, .pf-page:not(.editing) .pf-hidecard { display: none; }
 .pf-page:not(.editing) .pf-avbtn, .pf-page:not(.editing) .pf-in { pointer-events: none; }
 .pf-page:not(.editing) .pf-in::placeholder { color: transparent; }
