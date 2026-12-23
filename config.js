@@ -97,6 +97,9 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
 /* Social links (see social.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social.js' }));
 
+/* Settings > Social links (see social-settings.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social-settings.js' }));
+
 /* Make the logos look like the real ones. */
 (function () {
   var el = document.createElement('style');
