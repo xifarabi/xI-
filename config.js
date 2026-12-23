@@ -16,7 +16,7 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
-/* Refresh: a grey loading screen covers everything until the page you were on is back, then it fades away. */
+/* Refresh: the page behind is lightly blurred, with the round-dots loader, until the page you were on is back. */
 (function () {
   var signed = false, view = null;
   try {
@@ -27,14 +27,21 @@ window.GX_CONFIG = {
   var root = document.documentElement;
   var css = document.createElement('style');
   css.textContent = 'html.gx-calm body *{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important}'
-    + '.gx-cover{position:fixed;inset:0;z-index:2147483004;background:#1c1c1e;transition:opacity .3s ease}'
-    + '.gx-cover::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-20px 0 0 -20px;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;border-radius:50%;animation:gxTurn .8s linear infinite}'
-    + '@keyframes gxTurn{to{transform:rotate(360deg)}}';
+    + '.gx-cover{position:fixed;inset:0;z-index:2147483004;background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:opacity .3s ease}'
+    + '.gx-cover i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;opacity:0;transform:translateY(-18px);'
+    + 'animation:gxRot 2.1s cubic-bezier(.65,0,.35,1) infinite,gxFade 2.1s linear infinite}'
+    + '@keyframes gxRot{0%{rotate:0deg}80%,100%{rotate:360deg}}'
+    + '@keyframes gxFade{0%{opacity:0}8%{opacity:1}72%{opacity:1}80%,100%{opacity:0}}';
   document.head.appendChild(css);
   var cover = document.createElement('div');
   cover.className = 'gx-cover';
   cover.setAttribute('role', 'status');
   cover.setAttribute('aria-label', 'Loading');
+  for (var i = 0; i < 5; i++) {
+    var dot = document.createElement('i');
+    dot.style.animationDelay = (i * 0.15) + 's';
+    cover.appendChild(dot);
+  }
   root.appendChild(cover);
   root.classList.add('gx-calm');
   var start = Date.now(), done = false;
