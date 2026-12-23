@@ -16,8 +16,9 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
-/* Login page video background (see bg-video.js) and the back arrow of the sign-in pages (see su-back.js). */
-['/bg-video.js', '/su-back.js'].forEach(function (src) {
+/* Login page video background (see bg-video.js), the back arrow of the sign-in pages (see su-back.js)
+   and the social icons (see social-icons.js). */
+['/bg-video.js', '/su-back.js', '/social-icons.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
 
