@@ -1,0 +1,19 @@
+name: remove-social-links
+on:
+  push:
+    branches: [remove-social-links]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/remove_social.py
+      - run: for f in app.js profile.js chat.js config.js texts.js; do node --check "$f"; done
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/remove_social.py
+          git commit -qam "Remove social links (keep Hide my number)" -m "$(cat /tmp/left.txt)"
+          git push
