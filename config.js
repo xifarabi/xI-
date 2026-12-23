@@ -16,11 +16,21 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
-/* Login page video background (see bg-video.js), the back arrow of the sign-in pages (see su-back.js),
-   the social icons (see social-icons.js) and adding social links (see social-form.js). */
-['/bg-video.js', '/su-back.js', '/social-icons.js', '/social-form.js'].forEach(function (src) {
+/* Login page video background (see bg-video.js) and the back arrow of the sign-in pages (see su-back.js). */
+['/bg-video.js', '/su-back.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
+
+/* Social links are turned off for now: nothing of them is shown anywhere. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#pfPage .pf-h,#pfSoc,.gp-socs,.pv-soc{display:none!important}';
+  document.head.appendChild(st);
+  window.addEventListener('load', function () {
+    if (window.GX_SOC) window.GX_SOC.entries = function () { return []; };
+    window.__socRow = function (box) { box.textContent = ''; };
+  });
+})();
 
 /* Runs before the video loads: grey glass buttons, and a picture instead of black.
    The picture is the one saved on the last visit, or bg.jpg from the repo on a first visit.
