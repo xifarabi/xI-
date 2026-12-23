@@ -16,8 +16,14 @@ window.GX_CONFIG = {
   TRANSLATE_API_URL: ''
 };
 
+/* A tap on a social logo opens the link the normal way, so the phone can open its app.
+   (Runs before the slide-away handler of profile.js and keeps it from taking over.) */
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('a.gp-s')) e.stopPropagation();
+}, true);
+
 /* Login page video background (see bg-video.js), the back arrow of the sign-in pages (see su-back.js),
-   the social icons (see social-icons.js) and the name + link boxes (see social-form.js). */
+   the social icons (see social-icons.js) and the site + username boxes (see social-form.js). */
 ['/bg-video.js', '/su-back.js', '/social-icons.js', '/social-form.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
