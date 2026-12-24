@@ -25,7 +25,9 @@
     + '#pfPage #edView .ed-pc svg{width:60%;height:60%;stroke-width:2.2}'
     /* one tap is enough */
     + '#pfPage #edView [data-a]{z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
-    + '#pfPage #edView label.gp-top{display:flex;align-items:center;justify-content:center;cursor:pointer}';
+    + '#pfPage #edView label.gp-top{display:flex;align-items:center;justify-content:center;cursor:pointer}'
+    /* the number cannot be edited: plain grey text, no box */
+    + '#pfPage #edView .gp-no{display:flex;align-items:center;padding:0;background:none;color:#8e8e93;pointer-events:none;user-select:none}';
   document.head.appendChild(css);
 
   /* tapping the photo on the profile page does nothing */
