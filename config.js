@@ -97,8 +97,8 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
 /* Social links (see social.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social.js' }));
 
-/* Edit profile page (edit-profile.js), default cover and photo (edit-cover.js). */
-['/edit-profile.js', '/edit-cover.js'].forEach(function (src) {
+/* Edit profile page (edit-profile.js), default cover and photo (edit-cover.js), video cover (video-cover.js). */
+['/edit-profile.js', '/edit-cover.js', '/video-cover.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
 
