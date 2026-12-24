@@ -83,17 +83,6 @@
   }).observe(list, { childList: true });
 })();
 
-/* Chat: two lights (cyan and pink) travel around the border of the message box, mic and send button. No glow outside. */
-(function () {
-  var css = document.createElement('style');
-  css.textContent = '@property --chA{syntax:"<angle>";inherits:false;initial-value:0deg}'
-    + '#chPage .ch-box,#chPage #chMic,#chPage #chSend{border:2px solid transparent;'
-    + 'background:linear-gradient(#000,#000) padding-box,conic-gradient(from var(--chA),#00e5ff,#222 20% 50%,#ff2bd6,#222 70% 100%) border-box;'
-    + 'animation:chSpin 2.5s linear infinite}'
-    + '@keyframes chSpin{to{--chA:360deg}}';
-  document.head.appendChild(css);
-})();
-
 /* Chat: the time (with AM/PM) and the profile picture sit on the bottom border of every message, text and voice.
    The length of a voice message stands next to its play button. */
 (function () {
