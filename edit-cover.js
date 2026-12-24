@@ -1,22 +1,33 @@
-/* Default cover (white and black) and default photo (white-grey); shows your own cover on the profile;
+/* Default cover (navy and violet) and default photo (white-grey); shows your own cover on the profile;
    puts the saved name and bio back after a refresh; bio under the social logos; logo borders;
    fixes for taps and the camera buttons (loaded by config.js). */
 (function () {
   function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
-  var lines = '';
-  for (var i = 0; i < 14; i++) {
-    lines += '<path d="M-20 ' + (250 + i * 11) + 'C170 ' + (150 + i * 14) + ' 330 ' + (420 - i * 6) + ' 692 ' + (40 + i * 17) + '" opacity="' + (0.75 - i * 0.045).toFixed(2) + '"/>';
-  }
   var cover = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 391" preserveAspectRatio="xMidYMid slice">'
-    + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dcdcde"/></linearGradient></defs>'
-    + '<rect width="672" height="391" fill="url(#g)"/><path d="M230 391C420 350 470 190 672 150V391Z" fill="#0b0b0c"/>'
-    + '<g fill="none" stroke="#111" stroke-width="1.2">' + lines + '</g></svg>');
+    + '<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1026"/><stop offset=".55" stop-color="#2a1f5c"/><stop offset="1" stop-color="#0f4c5c"/></linearGradient>'
+    + '<radialGradient id="a"><stop stop-color="#8b5cf6" stop-opacity=".7"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="b"><stop stop-color="#22d3ee" stop-opacity=".5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient></defs>'
+    + '<rect width="672" height="391" fill="url(#s)"/><circle cx="500" cy="70" r="230" fill="url(#a)"/><circle cx="120" cy="330" r="250" fill="url(#b)"/>'
+    + '<path d="M0 300C130 240 250 350 390 290S590 210 672 250V391H0Z" fill="#fff" opacity=".06"/>'
+    + '<path d="M0 340C160 290 290 390 440 330S610 290 672 310V391H0Z" fill="#000" opacity=".3"/>'
+    + '<g fill="#fff"><circle cx="70" cy="70" r="2"/><circle cx="190" cy="140" r="1.4"/><circle cx="300" cy="55" r="1.8"/><circle cx="420" cy="165" r="1.2"/><circle cx="560" cy="120" r="2.2"/><circle cx="625" cy="45" r="1.4"/></g></svg>');
+
+  /* once you have your own cover the default one is never drawn on your pages, not even while loading */
+  var KEY = 'gx_cover', root = document.documentElement, mine = '';
+  function own(url) {
+    mine = url;
+    root.classList.toggle('gx-owncover', !!url);
+    try { if (url) localStorage.setItem(KEY, url); else localStorage.removeItem(KEY); } catch (e) {}
+  }
+  try { own(localStorage.getItem(KEY) || ''); } catch (e) {}
+  window.addEventListener('galaxy:logout', function () { own(''); });
   var person = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e9e9eb"/>'
     + '<g fill="#a6a6ad"><circle cx="50" cy="39" r="18"/><path d="M17 100c0-22 15-35 33-35s33 13 33 35z"/></g></svg>');
 
   var css = document.createElement('style');
   css.textContent =
-    '#pfPage .ep-cover,#pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
+    'html:not(.gx-owncover) #pfPage .ep-cover,html:not(.gx-owncover) #pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
+    + 'html.gx-owncover #pfPage .ep-cover,html.gx-owncover #pfPage #pfView .gp-cover{background:#111}'
     + '#pfPage .gp-cover{overflow:hidden}#pfPage .gp-cover img{display:block;width:100%;height:100%;object-fit:cover}'
     + '#pfPage #pfAv:not(:has(img)),#pfPage #pfView .gp-av .av:not(:has(img)),.pv.gp .pv-card>.av:not(:has(img)){background:' + person + ' center/cover!important;font-size:0!important}'
     + '#pfPage .av:not(:has(img)) svg,.pv.gp .pv-card>.av:not(:has(img)) svg{display:none}'
@@ -66,6 +77,7 @@
     if (!page || !window.GOYAME_CLIENT) return;
     cameras();
     function show(url) {
+      own(url);
       var box = page.querySelector('#pfView .gp-cover');
       if (!box) return;
       var old = box.querySelector('img');
@@ -73,6 +85,7 @@
       box.textContent = '';
       if (url) { var img = new Image(); img.alt = ''; img.src = url; box.appendChild(img); }
     }
+    if (mine) show(mine);
     function bio(text) {
       var row = page.querySelector('#pfView .gp-row');
       if (!row) return;
