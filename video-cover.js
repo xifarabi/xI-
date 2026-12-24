@@ -2,7 +2,7 @@
    A still frame is saved as the ordinary photo/cover, so every other place keeps working;
    the video is laid over it on your own profile and Edit page. */
 (function () {
-  var MAX = 10485760, KEY = 'gx_video', now = {};
+  var MAX = 10485760, now = {}, cleaning = false;
   var KINDS = {
     cover: { input: 'edCoverFile', boxes: '#pfView .gp-cover,#edView .ep-cover', w: 1280, h: 745 },
     avatar: { input: 'pfFile', boxes: '#pfView .gp-av .av,#edView .gp-av .av', w: 256, h: 256 }
@@ -37,8 +37,25 @@
   }
   function set(state) {
     now = state;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     paint();
+  }
+
+  /* a video whose photo/cover was replaced is deleted from the server */
+  function clean(c) {
+    if (cleaning) return;
+    cleaning = true;
+    /* ask the server, not the saved copy, before deleting anything */
+    c.auth.getUser().then(function (r) {
+      var user = r.data && r.data.user, m = (user && user.user_metadata) || {};
+      var old = Object.keys(KINDS).filter(function (k) { return m['custom_' + k + '_video'] && m['custom_' + k] !== m['custom_' + k + '_for']; });
+      if (!old.length) return;
+      return c.storage.from('videos').remove(old.map(function (k) { return user.id + '/' + k + '-video'; })).then(function (x) {
+        if (x.error) throw x.error;
+        var data = {};
+        old.forEach(function (k) { data['custom_' + k + '_video'] = data['custom_' + k + '_for'] = null; });
+        return c.auth.updateUser({ data: data });
+      });
+    }).catch(function () {}).then(function () { cleaning = false; });
   }
 
   /* a still picture from the start of the video */
@@ -82,6 +99,7 @@
                 if (kind === 'avatar' && window.__setAvatar) {
                   var name = $('pfName').textContent;
                   window.__setAvatar($('pfAv'), pic, name); window.__setAvatar($('spAv'), pic, name);
+                  window.__myAvatar = { url: pic, name: name };
                 } else {
                   var box = document.querySelector('#edView .ep-cover'), img = new Image();
                   img.alt = ''; img.src = pic; box.textContent = ''; box.appendChild(img);
@@ -103,9 +121,7 @@
     css.textContent = '#pfPage .gp-cover,#pfPage .gp-av .av{position:relative;overflow:hidden}'
       + '#pfPage .gp-cover video,#pfPage .gp-av .av video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}';
     document.head.appendChild(css);
-    try { now = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     new MutationObserver(paint).observe(page, { childList: true, subtree: true });
-    paint();
 
     window.GOYAME_CLIENT().then(function (c) {
       c.auth.onAuthStateChange(function (event, session) {
@@ -114,6 +130,7 @@
         if (!user) return;
         /* ask outside the auth callback; allowed accounts also see MP4 videos in the gallery */
         setTimeout(function () {
+          clean(c);
           c.from('video_allowed').select('user_id').eq('user_id', user.id).then(function (r) {
             var accept = r.data && r.data.length ? 'image/*,video/mp4' : 'image/*';
             Object.keys(KINDS).forEach(function (k) { $(KINDS[k].input).accept = accept; });
