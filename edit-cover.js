@@ -1,4 +1,5 @@
-/* Default cover (white and black) and default photo (white-grey); shows your own cover on the profile (loaded by config.js). */
+/* Default cover (white and black) and default photo (white-grey); shows your own cover on the profile;
+   fixes for taps and the camera buttons (loaded by config.js). */
 (function () {
   function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
   var lines = '';
@@ -14,25 +15,48 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#pfPage #epView .pf-cam{color:#fff;z-index:2}'
-    /* the Edit page sits exactly where the profile sits, with the same shapes */
-    + '#pfPage.editing .pf-body{position:static!important;transform:none!important;animation:none!important}'
-    + '#pfPage.editing #epView{position:absolute;top:0;bottom:0;left:0;right:0;margin:0 auto!important;overflow-y:auto;overflow-x:hidden;background:#000}'
-    + '#pfPage #epView .ep-top{margin:0 0 calc(var(--u) * 80)!important}'
-    + '#pfPage #epView .ep-cover{border-radius:calc(var(--u) * 28)!important}'
-    /* back arrow: same place and size as the menu button of the profile */
-    + '#pfPage #epView .ep-back{left:calc(var(--u) * 36)!important;top:calc(var(--u) * 36)!important;width:calc(var(--u) * 72)!important;height:calc(var(--u) * 72)!important;background:rgba(20,20,26,.82)!important}'
-    + '#pfPage #epView #pfAvBtn{overflow:visible!important;padding:0!important}'
-    + '#pfPage #epView #pfAv{width:calc(100% - 10px)!important;height:calc(100% - 10px)!important;margin:5px!important}'
-    + '#pfPage .ep-cover,#pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
+    '#pfPage .ep-cover,#pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
     + '#pfPage .gp-cover{overflow:hidden}#pfPage .gp-cover img{display:block;width:100%;height:100%;object-fit:cover}'
     + '#pfPage #pfAv:not(:has(img)),#pfPage #pfView .gp-av .av:not(:has(img)),.pv.gp .pv-card>.av:not(:has(img)){background:' + person + ' center/cover!important;font-size:0!important}'
-    + '#pfPage .av:not(:has(img)) svg,.pv.gp .pv-card>.av:not(:has(img)) svg{display:none}';
+    + '#pfPage .av:not(:has(img)) svg,.pv.gp .pv-card>.av:not(:has(img)) svg{display:none}'
+    /* camera on the photo: small, white, never cut off */
+    + '#pfPage #edView .gp-av{display:flex;align-items:center;justify-content:center;overflow:visible!important;cursor:pointer}'
+    + '#pfPage #edView .ed-pc{right:0;bottom:0;width:calc(var(--u) * 44);height:calc(var(--u) * 44);background:#fff;color:#000;border:2px solid #000;z-index:2}'
+    + '#pfPage #edView .ed-pc svg{width:60%;height:60%;stroke-width:2.2}'
+    /* one tap is enough */
+    + '#pfPage #edView [data-a]{z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+    + '#pfPage #edView label.gp-top{display:flex;align-items:center;justify-content:center;cursor:pointer}';
   document.head.appendChild(css);
+
+  /* tapping the photo on the profile page does nothing */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#pfView .gp-av')) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  /* the camera buttons become labels of their file inputs, so the phone opens the gallery itself */
+  function cameras() {
+    var view = document.getElementById('edView');
+    if (!view) return;
+    var file = view.querySelector('input[type=file]');
+    file.id = 'edCoverFile';
+    [['photo', 'pfFile'], ['cover', 'edCoverFile']].forEach(function (pair) {
+      var old = view.querySelector('button[data-a=' + pair[0] + ']');
+      if (!old) return;
+      var label = document.createElement('label');
+      label.className = old.className.replace('no-rip', '');
+      label.htmlFor = pair[1];
+      label.setAttribute('data-a', pair[0]);
+      label.setAttribute('aria-label', old.getAttribute('aria-label'));
+      label.style.cssText = old.style.cssText;
+      while (old.firstChild) label.appendChild(old.firstChild);
+      old.parentNode.replaceChild(label, old);
+    });
+  }
 
   function init() {
     var page = document.getElementById('pfPage');
     if (!page || !window.GOYAME_CLIENT) return;
+    cameras();
     function show(url) {
       var box = page.querySelector('#pfView .gp-cover');
       if (!box) return;
@@ -61,6 +85,6 @@
     new MutationObserver(opened).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     opened();
   }
-  if (document.readyState === 'complete') init();
-  else window.addEventListener('load', function () { setTimeout(init, 0); });
+  if (document.readyState === 'complete') setTimeout(init, 200);
+  else window.addEventListener('load', function () { setTimeout(init, 200); });
 })();
