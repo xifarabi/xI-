@@ -33,3 +33,45 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
   else add();
 })();
+
+/* Chat: a newly arrived message from the other person appears a few words at a time.
+   Messages already there when the chat opens (.static) and voice messages are left as they are.
+   When it has finished, the original text node is put back, so copy and edit in chat.js work as before. */
+(function () {
+  'use strict';
+  var list = document.getElementById('chList');
+  if (!list || !window.MutationObserver) return;
+
+  var css = document.createElement('style');
+  css.textContent = '.ch-words span{animation:chWords .6s ease-out both}@keyframes chWords{from{opacity:0}}';
+  document.head.appendChild(css);
+
+  function reveal(msg) {
+    var text = msg.firstChild;
+    if (!text || text.nodeType !== 3) return;
+    var words = text.nodeValue.match(/\s*\S+\s*/g);
+    if (!words) return;
+    var box = document.createElement('span'), i = 0;
+    box.className = 'ch-words';
+    msg.replaceChild(box, text);
+    (function step() {
+      var near = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+      var part = document.createElement('span');
+      part.textContent = words.slice(i, i + 3).join('');
+      box.appendChild(part);
+      i += 3;
+      if (near) list.scrollTop = list.scrollHeight;
+      if (i < words.length) setTimeout(step, 300);
+      else setTimeout(function () { if (box.parentNode === msg) msg.replaceChild(text, box); }, 600);
+    })();
+  }
+
+  new MutationObserver(function (changes) {
+    changes.forEach(function (change) {
+      change.addedNodes.forEach(function (node) {
+        var c = node.classList;
+        if (c && c.contains('ch-msg') && c.contains('their') && !c.contains('static') && !c.contains('voice')) reveal(node);
+      });
+    });
+  }).observe(list, { childList: true });
+})();
