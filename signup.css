@@ -149,3 +149,15 @@ body:has(#su.on):not(.in-app) footer { visibility: hidden; }
 }
 .ch-msg:not(.voice) { padding: 6px 13px; }
 .ch-msg:not(.voice) time { display: inline-block; margin: 0 0 0 8px; vertical-align: bottom; }
+
+/* ===== Chat: twinkling-star typing animation, no grey box ===== */
+.ch-page .ch-typing { background: transparent; padding: 6px 2px; gap: 6px; }
+.ch-page .ch-typing span {
+  width: 20px; height: 20px; border-radius: 0; background: linear-gradient(135deg, #00f0ff, #8b2cff, #ff2bd6);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: chStar 1.4s ease-in-out infinite;
+}
+.ch-page .ch-typing span:nth-child(2) { animation-delay: .25s; }
+.ch-page .ch-typing span:nth-child(3) { animation-delay: .5s; }
+@keyframes chStar { 50% { transform: scale(.4) rotate(180deg); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .ch-page .ch-typing span { animation: none; } }
