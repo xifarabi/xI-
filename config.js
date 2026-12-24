@@ -91,5 +91,4 @@ window.GX_CONFIG = {
   document.head.appendChild(el);
 })();
 
-/* Everything about the profile is in profile.js. */
-document.head.appendChild(Object.assign(document.createElement('script'), { src: '/profile.js' }));
+/* Everything about the profile is in profile.js (loaded by index.html). */

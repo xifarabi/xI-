@@ -121,7 +121,7 @@
   function onLiveChange() {
     paintHome();
     if (chatOpen) paintChat();
-    if (pvOpen) paintPv();
+    if (other.isOpen()) other.paint();
   }
   function startLive() {
     if (live || !myNo || !window.GOYAME_SB) return;
@@ -279,50 +279,11 @@
   new MutationObserver(function () { if (!homeEl.classList.contains('hidden')) refreshHome(); }).observe(homeEl, { attributes: true, attributeFilter: ['class'] });
   setInterval(function () { if (!homeEl.classList.contains('hidden') && !document.hidden) { fetchPresence((homeRows || []).map(function (r) { return String(r.user_no); }).concat(getSaved().map(function (u) { return u.no; }))).then(paintHome); } }, 20000);
 
-  /* ---------- other person's profile ---------- */
-  var pv = el('div', 'pv'), pvCard = el('div', 'pv-card'), pvAv = el('span', 'av'), pvName = el('b'), pvNo = el('span', 'pv-no hid'), pvSeen = el('span', 'pv-seen'), pvClose = el('button', 'sr-btn ch-back no-rip pv-back');
-  pvClose.type = 'button'; pvClose.setAttribute('aria-label', 'Back');
-  pvClose.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
-  pvCard.appendChild(pvAv); pvCard.appendChild(pvName); pvCard.appendChild(pvSeen); pvCard.appendChild(pvNo);
-  pv.appendChild(pvClose); pv.appendChild(pvCard);
-  pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-modal', 'true'); document.body.appendChild(pv);
-  pvNo.setAttribute('role', 'button');
-  pvNo.addEventListener('click', function () {
-    var t = String(peer && peer.no || ''); if (!t) return;
-    var done = function () { showToast('Copied', 'Number copied.', 'ok'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () {});
-    else { var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch (e) {} x.remove(); }
-  });
-  var pvOpen = false;
-  function paintPv() {
-    var s = peer && seenOf(peer.no);
-    if (!s) { pvSeen.textContent = ''; pvSeen.className = 'pv-seen'; return; }
-    pvSeen.textContent = s.online ? T('Online') : s.text; pvSeen.className = 'pv-seen' + (s.online ? ' st-on' : '');
-  }
-  function openProfile() {
-    if (!peer || pvOpen) return;
-    pvName.textContent = peer.name || 'User'; pvNo.className = 'pv-no hid'; pvSeen.textContent = ''; pvSeen.className = 'pv-seen';
-    var who0 = peer.no; fetchPresence([who0]).then(function () { if (pvOpen && peer && peer.no === who0) paintPv(); });
-    avatarInto(pvAv, peer.avatar, peer.name);
-    var who = peer.no;
-    rpc('goyame_socials_get', { p_no: String(who) }).then(function (l) { if (!(pvOpen && peer && peer.no === who)) return;
-      if (!(l && l.hide_no === '1')) { pvNo.textContent = who; pvNo.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'); pvNo.className = 'pv-no'; }
-    }).catch(function () {});
-    pvOpen = true; pv.classList.add('show');
-    
-    rpc('goyame_profile_view', { p_peer_no: String(who) }).catch(function () {});   // so they can see who looked at their profile
-    try { history.pushState({ gprof2: 1 }, ''); } catch (e) {}
-  }
-  function closeProfile(fromPop) {
-    if (!pvOpen) return;
-    pvOpen = false; pv.classList.remove('show');
-    if (!fromPop && history.state && history.state.gprof2) { skipPop = true; history.back(); }
-  }
-  pvClose.addEventListener('click', function () { closeProfile(false); });
-  button(document.getElementById('chAv'), openProfile);
-  button(document.querySelector('#chPage .ch-who'), openProfile);
-
-
+  /* ---------- other person's profile (the page itself is in profile.js) ---------- */
+  var other = window.GXProfile.other({ el: el, T: T, rpc: rpc, avatarInto: avatarInto, seenOf: seenOf, fetchPresence: fetchPresence,
+    peer: function () { return peer; }, backing: function () { skipPop = true; } });
+  button(document.getElementById('chAv'), other.open);
+  button(document.querySelector('#chPage .ch-who'), other.open);
 
   /* ---------- keep the message list fresh ---------- */
   var checking = false;
@@ -341,7 +302,7 @@
   setTimeout(checkNew, 1500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkNew(); });
   new MutationObserver(function () {
-    if (!document.body.classList.contains('in-app')) closeProfile(true);
+    if (!document.body.classList.contains('in-app')) other.close(true);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', checkUnread);
   new MutationObserver(function () { if (onSearchPage()) loadMyNo(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
@@ -924,7 +885,7 @@
     if (history.state && history.state.gsearch) history.back(); else showP('success');
   });
   window.addEventListener('galaxy:logout', function () {
-    try { if (chatOpen) closeChat(true); closeProfile(true); } catch (e) {}
+    try { if (chatOpen) closeChat(true); other.close(true); } catch (e) {}
     stopLive(); clearInterval(poll);
     peer = null; myNo = ''; homeRows = []; homeSig = ''; hm.textContent = ''; pres = {}; clears = {}; hideSheet(); hideMenu(); hidePop(); stopEdit();
     chList.textContent = '';
@@ -933,11 +894,11 @@
     if (!document.body.classList.contains('in-app')) return;
     if (history.state && history.state.gapp === 'base') {   // back from the home screen: stay here
       try { history.pushState({ gapp: 'top' }, '', window.location.pathname); } catch (e) {}
-      if (chatOpen) closeChat(true); else if (pvOpen) closeProfile(true);
+      if (chatOpen) closeChat(true); else if (other.isOpen()) other.close(true);
       return;
     }
     if (skipPop) { skipPop = false; return; }
-    if (pvOpen) { closeProfile(true); return; }
+    if (other.isOpen()) { other.close(true); return; }
     if (chatOpen) { closeChat(true); return; }
     if (!page.classList.contains('hidden')) showP('success');
   });

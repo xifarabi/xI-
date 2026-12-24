@@ -1,10 +1,13 @@
-/* GALAXY PROFILE: everything added for the profile is in this one file (loaded by config.js).
+/* GALAXY PROFILE: the profile's page, styles and code are all in this one file (loaded by index.html).
+   0. PAGE AND BASE STYLES
    1. PROFILE PAGE (mine and other people)
    2. SOCIAL LINKS
    3. SOCIAL LOGO LOOK
    4. EDIT PROFILE PAGE
    5. DEFAULT COVER AND PHOTO, NAME AND BIO
    6. VIDEO PHOTO AND VIDEO COVER
+   7. MY PROFILE (photo, name, save, views)
+   8. ANOTHER PERSON'S PROFILE
    Colours: change them in C below. */
 var GX_PROFILE_COLORS = {
   bg: '#000',
@@ -25,6 +28,106 @@ var GX_PROFILE_COLORS = {
 };
 (function () {
   for (var k in GX_PROFILE_COLORS) document.documentElement.style.setProperty('--gx-' + k, GX_PROFILE_COLORS[k]);
+})();
+
+/* ================= 0. PAGE AND BASE STYLES ================= */
+window.GXProfile = {};
+(function () {
+  var style = document.createElement('style');
+  style.textContent = [
+    '.pv { position: fixed; inset: 0; z-index: 4600; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: calc(78px + env(safe-area-inset-top, 0px)) 20px 20px; overflow-y: auto; background: rgba(0, 0, 0, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }',
+    '.pv.show { opacity: 1; visibility: visible; transition: opacity .3s ease; }',
+    '.pv-card { width: min(360px, 100%); padding: 0; text-align: center; background: none; border: 0; border-radius: 0; box-shadow: none; transform: translateY(10px); transition: transform .35s var(--ease); }',
+    '.pv .pv-back { position: absolute; top: 22px; left: 14px; right: auto; margin: 0; z-index: 5; }',
+    '.pv-seen { display: block; margin-top: 6px; font-size: 13px; color: rgba(255, 255, 255, .5); }',
+    '.pv-seen.st-on { color: #34d27b; font-size: 13px; }',
+    '.pv-no { margin-top: 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }',
+    '.pv-no.hid { display: none !important; }',
+    '.pv-no svg { width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }',
+    '.pf-chk { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 4px; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }',
+    '.pv.show .pv-card { transform: none; }',
+    '.pv-card .av { width: 96px; height: 96px; font-size: 38px; margin: 0 auto 16px; }',
+    '.pv-card b { display: block; font-size: 22px; color: var(--gx-text); word-break: break-word; }',
+    '.pv-card span.pv-no { display: block; margin: 6px 0 22px; font-size: 14px; letter-spacing: 1px; color: rgba(255, 255, 255, .6); }',
+    '.pv-card { width: min(360px, 100%); }',
+    '.pv-card span.pv-no { margin-bottom: 18px; }',
+    '.pf-views { margin-left: auto; display: flex; align-items: center; flex: none; height: 38px; padding: 0 4px; border: 0; background: none; color: var(--gx-text); -webkit-tap-highlight-color: transparent; }',
+    '.pf-views[hidden] { display: none; }',
+    '.pf-views .av { width: 28px; height: 28px; margin-left: -9px; font-size: 12px; border: 2px solid var(--gx-bg); }',
+    '.pf-views .av:first-child { margin-left: 0; }',
+    '.pf-views .vcnt { margin-left: 6px; font-size: 12px; font-weight: 600; opacity: .7; }',
+    '.pf-views:not([hidden]) + .pf-pen { margin-left: 8px; }',
+    '.vw-h { padding: 2px 4px 10px; font-size: 17px; font-weight: 700; }',
+    '.vw-list { max-height: 60vh; overflow-y: auto; }',
+    '.vw-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid rgba(255, 255, 255, .08); }',
+    '.vw-row .av { flex: none; width: 44px; height: 44px; font-size: 18px; }',
+    '.vw-row b { display: block; font-size: 15px; }',
+    '.vw-row span { font-size: 12px; color: rgba(255, 255, 255, .5); }',
+    '.sp-prof { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 0 0 22px; padding: 6px 0 14px; border: 0; background: transparent; color: var(--gx-text); font: inherit; -webkit-tap-highlight-color: transparent; }',
+    '.sp-prof:active { opacity: .7; }',
+    '.pf-page { position: fixed; inset: 0; z-index: 4200; display: flex; flex-direction: column; background: var(--gx-bg); color: var(--gx-text); overflow-y: auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(100%); visibility: hidden; transition: transform .38s var(--ease), visibility 0s linear .38s; }',
+    'body.pf-open .pf-page { transform: none; visibility: visible; transition: transform .38s var(--ease); }',
+    '.pf-top { display: flex; align-items: center; gap: 12px; padding: 26px 0 8px; }',
+    '.pf-back { position: static; display: flex; flex: none; }',
+    '.pf-head { font-size: 18px; font-weight: 700; }',
+    '.pf-body { width: 100%; max-width: 480px; margin: 0 auto; padding-top: 22px; text-align: center; }',
+    '.pf-av { width: 104px; height: 104px; margin: 0 auto; font-size: 40px; }',
+    '.pf-name { margin-top: 14px; font-size: 21px; font-weight: 700; word-break: break-word; }',
+    '.pf-mail { margin-top: 4px; font-size: 14px; color: rgba(255, 255, 255, .6); word-break: break-all; }',
+    '.pf-pen { margin-left: auto; position: static; display: flex; flex: none; }',
+    '.pf-page:not(.editing) .pf-cam, .pf-page:not(.editing) #pfReset, .pf-page:not(.editing) .pf-save, .pf-page:not(.editing) .pf-hidecard { display: none; }',
+    '.pf-page:not(.editing) .pf-avbtn, .pf-page:not(.editing) .pf-in { pointer-events: none; }',
+    '.pf-page:not(.editing) .pf-in::placeholder { color: transparent; }',
+    '.pf-card { margin-top: 22px; text-align: left; border: 0; border-radius: 0; background: none; }',
+    '.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 0 4px; font-size: 15px; }',
+    '.pf-row + .pf-row { border-top: 1px solid rgba(255, 255, 255, .16); }',
+    '.pf-k { flex: none; width: 96px; color: rgba(255, 255, 255, .55); }',
+    '.pf-avbtn { position: relative; display: block; margin: 0 auto; padding: 0; border: 0; background: transparent; border-radius: 50%; -webkit-tap-highlight-color: transparent; }',
+    '.pf-avbtn, .sp-prof, .pf-link { filter: none !important; }',
+    '.pf-avbtn:active { opacity: .8; }',
+    '.pf-cam { position: absolute; right: -2px; bottom: -2px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gx-text); color: var(--gx-bg); border: 3px solid var(--gx-bg); }',
+    '.pf-cam svg { width: 17px; height: 17px; }',
+    '.pf-link { display: block; margin: 10px auto 0; padding: 4px 8px; border: 0; background: transparent; color: rgba(255, 255, 255, .6); font: inherit; font-size: 13px; text-decoration: underline; }',
+    '.pf-link.hidden { display: none; }',
+    '.pf-in { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--gx-text); font: inherit; font-size: 15px; text-align: right; }',
+    '.pf-in::placeholder { color: rgba(255, 255, 255, .35); }',
+    '.pf-save { display: block; width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 14px; background: var(--gx-text); color: var(--gx-bg); font: inherit; font-size: 15px; font-weight: 700; }',
+    '.pf-save:disabled { opacity: .35; }',
+    '.pf-save:not(:disabled):active { transform: scale(.98); }',
+    '.pf-v { flex: 1; min-width: 0; text-align: right; word-break: break-all; }',
+    '.pf-num { font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }',
+    '.pf-em { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: rgba(255, 255, 255, .6); font-size: 14px; }',
+    '.pf-prov { flex: none; display: flex; }',
+    '.pf-prov:empty { display: none; }',
+    '.pf-prov svg { width: 18px; height: 18px; }'
+  ].join('\n');
+  /* right after style.css, so the order of the rules stays as before */
+  var sheet = document.querySelector('link[href="/style.css"]');
+  document.head.insertBefore(style, sheet ? sheet.nextSibling : null);
+  var chat = document.getElementById('chPage');
+  chat.insertAdjacentHTML('beforebegin', [
+    '<div class="pf-page" id="pfPage" role="dialog" aria-modal="true" aria-label="Profile" aria-hidden="true" inert>',
+    '  <div class="pf-top">',
+    '    <button type="button" class="sr-btn pf-back" id="pfBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>',
+    '    <div class="pf-head">Profile</div>',
+    '    <button type="button" class="pf-views no-rip" id="pfViews" aria-label="Profile views" hidden></button>',
+    '    <button type="button" class="sr-btn pf-pen no-rip" id="pfPen" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>',
+    '  </div>',
+    '  <div class="pf-body">',
+    '    <button type="button" class="pf-avbtn" id="pfAvBtn" aria-label="Change photo"><span class="av pf-av" id="pfAv"></span><span class="pf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>',
+    '    <input type="file" id="pfFile" accept="image/*" hidden>',
+    '    <button type="button" class="pf-link hidden" id="pfReset">Use sign-in photo</button>',
+    '    <div class="pf-name" id="pfName"></div>',
+    '    <div class="pf-card">',
+    '      <div class="pf-row"><span class="pf-k">Your number</span><span class="pf-v pf-num" id="pfNo">-</span></div>',
+    '      <div class="pf-row"><span class="pf-k">Name</span><input class="pf-in" id="pfNameIn" type="text" maxlength="60" autocomplete="name" placeholder="Your name"></div>',
+    '      <div class="pf-row"><span class="pf-k">Email</span><span class="pf-v pf-em"><span class="pf-prov" id="pfProv"></span><span id="pfMail2"></span></span></div>',
+    '    </div>',
+    '    <div class="pf-card pf-hidecard" style="margin-top:10px"><label class="pf-chk"><span id="pfHideT">Hide my number</span><input type="checkbox" id="pfHide" class="sw-in"><span class="sw" aria-hidden="true"></span></label></div>',
+    '    <button type="button" class="pf-save" id="pfSave" disabled>Save</button>',
+    '  </div>',
+    '</div>'
+  ].join('\n'));
 })();
 
 /* ================= 1. PROFILE PAGE (mine and other people) ================= */
@@ -889,3 +992,305 @@ var GX_PROFILE_COLORS = {
   }
   init();
 })();
+
+/* ================= 7. MY PROFILE: photo, name, number, save, views, open and close ================= */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function T(s) { return window.tr ? window.tr(s) : s; }
+  function loadSupabase() { return window.GOYAME_CLIENT(); }
+  function showToast(a, b, k) { window.showToast(a, b, k); }
+
+  function avatarOf(u) {
+    var m = (u && u.user_metadata) || {};
+    var url = m.custom_avatar || m.avatar_url || m.picture || '';
+    if (!url && u && u.identities) {
+      for (var i = 0; i < u.identities.length && !url; i++) {
+        var d = u.identities[i].identity_data || {};
+        url = d.avatar_url || d.picture || '';
+      }
+    }
+    return /^https:\/\//i.test(url) ? url : '';
+  }
+  function setAvatar(el, url, name) {
+    el.textContent = '';
+    if (url) {
+      var img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () { setAvatar(el, '', name); };
+      img.src = url;
+      el.appendChild(img);
+    } else if (name) {
+      el.textContent = (Array.from(name.trim())[0] || '').toUpperCase();
+    } else {
+      el.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>';
+    }
+  }
+  var PROV_LOGO = {
+    google: '<svg viewBox="0 0 48 48" aria-label="Google"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+    github: '<svg viewBox="0 0 24 24" aria-label="GitHub" fill="#fff"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
+  };
+  var curUser = null;
+  function fillProfile() {
+    return loadSupabase().then(function (c) { return c.auth.getSession(); }).then(function (r) {
+      applyUser(r && r.data && r.data.session && r.data.session.user);
+    }).catch(function () {});
+  }
+  function applyUser(u) {
+    {
+      if (!u) return;
+      curUser = u;
+      var m = u.user_metadata || {};
+      var email = u.email || m.email || '';
+      var name = m.custom_name || m.full_name || m.name || m.user_name || m.preferred_username || (email ? email.split('@')[0] : '');
+      var prov = (u.app_metadata && u.app_metadata.provider) || '';
+      var provName = prov ? prov.charAt(0).toUpperCase() + prov.slice(1) : '';
+      var url = avatarOf(u);
+      setAvatar($('spAv'), url, name); setAvatar($('pfAv'), url, name);
+      window.__myAvatar = { url: url, name: name };
+      Array.prototype.forEach.call(document.querySelectorAll('.vc-ava[data-me] .av'), function (n) { setAvatar(n, url, name); });
+      $('spName').textContent = name; $('spMail').textContent = email;
+      $('pfName').textContent = name;
+      $('pfNameIn').value = name; $('pfNameIn').dataset.orig = name;
+      $('pfMail2').textContent = email || '-';
+      $('pfProv').innerHTML = PROV_LOGO[prov] || ''; $('pfProv').title = provName;
+      $('pfReset').classList.toggle('hidden', !m.custom_avatar);
+      $('pfSave').disabled = true;
+    }
+  }
+  function loadMyNo() {
+    return loadSupabase().then(function (c) { return c.rpc('goyame_my_profile'); }).then(function (r) {
+      if (r && !r.error && r.data) $('pfNo').textContent = String(r.data);
+    }).catch(function () {});
+  }
+  /* ----- view / edit mode ----- */
+  var pfEditing = false, PEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>', X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  function setEdit(on, revert) {
+    pfEditing = on; $('pfPage').classList.toggle('editing', on);
+    $('pfNameIn').readOnly = !on; $('pfHide').disabled = !on;
+    if (revert) {
+      $('pfNameIn').value = $('pfNameIn').dataset.orig || '';
+      $('pfHide').checked = $('pfHide').dataset.orig === '1';
+      syncSave();
+    }
+    $('pfPen').innerHTML = on ? X_SVG : PEN_SVG; $('pfPen').setAttribute('aria-label', on ? 'Cancel' : 'Edit');
+  }
+  $('pfPen').addEventListener('click', function () { setEdit(!pfEditing, pfEditing); });
+  /* ----- who looked at my profile ----- */
+  var vwRows = [], vwSheet = null;
+  function vwMk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function vwAv(row) { var a = vwMk('span', 'av'); if (window.__setAvatar) window.__setAvatar(a, /^https:\/\//i.test(row.avatar || '') ? row.avatar : '', row.name || ''); return a; }
+  function vwAgo(iso) {
+    var m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!(m >= 1)) return T('just now');
+    if (m < 60) return String(T('{n} min')).replace('{n}', m);
+    var h = Math.floor(m / 60);
+    if (h < 24) return String(T('{n} h')).replace('{n}', h);
+    return String(T('{n} d')).replace('{n}', Math.floor(h / 24));
+  }
+  function paintViews() {
+    var b = $('pfViews'); b.textContent = '';
+    if (!vwRows.length) { b.hidden = true; return; }
+    b.hidden = false;
+    vwRows.slice(0, 3).forEach(function (r) { b.appendChild(vwAv(r)); });
+    if (vwRows.length > 3) b.appendChild(vwMk('span', 'vcnt', '+' + (vwRows.length - 3)));
+  }
+  function loadViewers() {
+    return window.GOYAME_RPC('goyame_profile_viewers').then(function (rows) { vwRows = rows || []; paintViews(); if (vwSheet && vwSheet.classList.contains('show')) fillViews(); }).catch(function () {});
+  }
+  function fillViews() {
+    var list = vwSheet.querySelector('.vw-list'); list.textContent = '';
+    vwRows.forEach(function (r) {
+      var row = vwMk('div', 'vw-row'), info = vwMk('div');
+      info.appendChild(vwMk('b', '', r.name || 'User'));
+      info.appendChild(vwMk('span', '', vwAgo(r.last_at) + (r.cnt > 1 ? ' · ' + r.cnt + ' ' + T('views') : '')));
+      row.appendChild(vwAv(r)); row.appendChild(info); list.appendChild(row);
+    });
+  }
+  function showViews() {
+    if (!vwSheet) {
+      vwSheet = vwMk('div', 'cd-wrap');
+      var sh = vwMk('div', 'cd-sheet'); sh.appendChild(vwMk('div', 'vw-h')); sh.appendChild(vwMk('div', 'vw-list'));
+      vwSheet.appendChild(sh); document.body.appendChild(vwSheet);
+      vwSheet.addEventListener('click', function (e) { if (e.target === vwSheet) hideViews(); });
+    }
+    vwSheet.querySelector('.vw-h').textContent = T('Profile views') + ' · ' + vwRows.length;
+    fillViews(); vwSheet.classList.add('show');
+    loadViewers();
+  }
+  function hideViews() { if (vwSheet) vwSheet.classList.remove('show'); }
+  $('pfViews').addEventListener('click', showViews);
+
+  var pfOpen = false;
+  function openPF() {
+    if (pfOpen) return;
+    pfOpen = true;
+    loadViewers();
+    document.body.classList.add('pf-open');
+    $('pfPage').removeAttribute('inert');
+    setEdit(false, true);
+    loadHide();
+    $('pfPage').setAttribute('aria-hidden', 'false');
+    try { history.pushState({ gprofile: 1 }, ''); } catch (e) {}
+  }
+  function closePF(fromPop) {
+    if (!pfOpen) return;
+    pfOpen = false; hideViews();
+    document.body.classList.remove('pf-open');
+    $('pfPage').setAttribute('inert', '');
+    $('pfPage').setAttribute('aria-hidden', 'true');
+    if (!fromPop && history.state && history.state.gprofile) history.back();
+  }
+  /* ----- edit profile ----- */
+  var AV_BUCKET = 'avatars';
+  function updateMeta(data) {
+    return loadSupabase().then(function (c) { return c.auth.updateUser({ data: data }); }).then(function (r) {
+      if (r && r.error) throw r.error;
+      applyUser(r.data.user);
+      return r.data.user;
+    });
+  }
+  function shrinkImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var S = 256, w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+        var cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+        cv.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? resolve(b) : reject(new Error('image')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function nameChanged() { var i = $('pfNameIn'); return i.value.trim() !== (i.dataset.orig || ''); }
+  function hideChanged() { return $('pfHide').checked !== ($('pfHide').dataset.orig === '1'); }
+  $('pfHide').addEventListener('change', syncSave);
+  function syncSave() { $('pfSave').disabled = !(nameChanged() || hideChanged()); }
+  function getHide() {
+    return window.GOYAME_RPC('goyame_my_profile').then(function (no) { return window.GOYAME_RPC('goyame_socials_get', { p_no: String(no) }); });
+  }
+  function loadHide() {
+    getHide().then(function (l) {
+      $('pfHide').checked = !!(l && l.hide_no === '1'); $('pfHide').dataset.orig = $('pfHide').checked ? '1' : '0';
+      syncSave();
+    }).catch(function () {});
+  }
+  /* the server keeps "Hide my number" in an older shared record: change only hide_no and leave the rest */
+  function saveHide(hide) {
+    return getHide().then(function (l) {
+      var data = Object.assign({}, l);
+      if (hide) data.hide_no = '1'; else delete data.hide_no;
+      return window.GOYAME_RPC('goyame_socials_set', { p_links: data });
+    });
+  }
+  $('pfNameIn').addEventListener('input', syncSave);
+  $('pfSave').addEventListener('click', function () {
+    var v = $('pfNameIn').value.trim();
+    var hide = $('pfHide').checked;
+    $('pfSave').disabled = true;
+    showToast('Please Wait', 'Saving…', 'load');
+    Promise.resolve(nameChanged() ? updateMeta({ custom_name: v || null }) : null).then(function () {
+      return hideChanged() ? saveHide(hide) : null;
+    }).then(function () {
+      $('pfHide').dataset.orig = hide ? '1' : '0';
+      syncSave(); setEdit(false, false);
+      showToast('Saved', 'Your profile was updated.', 'ok');
+    }).catch(function () {
+      syncSave();
+      showToast('Something Went Wrong', 'Could not save. Check your internet and try again.', 'err');
+    });
+  });
+  $('pfAvBtn').addEventListener('click', function () { $('pfFile').click(); });
+  $('pfFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f || !curUser) return;
+    if (!/^image\//.test(f.type)) { showToast('Something Went Wrong', 'Please choose an image.', 'err'); return; }
+    showToast('Please Wait', 'Uploading…', 'load');
+    var uid = curUser.id;
+    shrinkImage(f).then(function (blob) {
+      return loadSupabase().then(function (c) {
+        var path = uid + '/avatar.jpg';
+        return c.storage.from(AV_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' }).then(function (r) {
+          if (r.error) throw r.error;
+          var pub = c.storage.from(AV_BUCKET).getPublicUrl(path).data.publicUrl;
+          return updateMeta({ custom_avatar: pub + '?v=' + Date.now() });
+        });
+      });
+    }).then(function () {
+      showToast('Saved', 'Your photo was updated.', 'ok');
+    }).catch(function (e) {
+      var nb = e && /bucket|not found|row-level|policy|security/i.test(String(e.message || ''));
+      showToast('Something Went Wrong', nb ? 'Photo upload is not set up on the server yet.' : 'Could not upload the photo. Please try again.', 'err');
+    });
+  });
+  $('pfReset').addEventListener('click', function () {
+    showToast('Please Wait', 'Saving…', 'load');
+    updateMeta({ custom_avatar: null }).then(function () {
+      showToast('Saved', 'Your photo was updated.', 'ok');
+    }).catch(function () {
+      showToast('Something Went Wrong', 'Could not reach the server. Check your internet and try again.', 'err');
+    });
+  });
+  $('spProfile').addEventListener('click', openPF);
+  $('pfBack').addEventListener('click', function () { closePF(false); });
+  window.addEventListener('popstate', function () { if (pfOpen) closePF(true); });
+  window.addEventListener('galaxy:logout', function () { if (pfOpen) closePF(true); });
+
+  window.__setAvatar = setAvatar;
+  window.GXProfile.refresh = function () { fillProfile(); loadMyNo(); };
+  window.GXProfile.close = function () { if (pfOpen) closePF(false); };
+})();
+
+/* ================= 8. ANOTHER PERSON'S PROFILE (opened from a chat) ================= */
+window.GXProfile.other = function (deps) {
+  var el = deps.el, T = deps.T, rpc = deps.rpc, avatarInto = deps.avatarInto, seenOf = deps.seenOf, fetchPresence = deps.fetchPresence;
+  function showToast(a, b, k) { window.showToast(a, b, k); }
+  /* ---------- other person's profile ---------- */
+  var pv = el('div', 'pv'), pvCard = el('div', 'pv-card'), pvAv = el('span', 'av'), pvName = el('b'), pvNo = el('span', 'pv-no hid'), pvSeen = el('span', 'pv-seen'), pvClose = el('button', 'sr-btn ch-back no-rip pv-back');
+  pvClose.type = 'button'; pvClose.setAttribute('aria-label', 'Back');
+  pvClose.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+  pvCard.appendChild(pvAv); pvCard.appendChild(pvName); pvCard.appendChild(pvSeen); pvCard.appendChild(pvNo);
+  pv.appendChild(pvClose); pv.appendChild(pvCard);
+  pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-modal', 'true'); document.body.appendChild(pv);
+  pvNo.setAttribute('role', 'button');
+  pvNo.addEventListener('click', function () {
+    var t = String(deps.peer() && deps.peer().no || ''); if (!t) return;
+    var done = function () { showToast('Copied', 'Number copied.', 'ok'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () {});
+    else { var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch (e) {} x.remove(); }
+  });
+  var pvOpen = false;
+  function paintPv() {
+    var peer = deps.peer(), s = peer && seenOf(peer.no);
+    if (!s) { pvSeen.textContent = ''; pvSeen.className = 'pv-seen'; return; }
+    pvSeen.textContent = s.online ? T('Online') : s.text; pvSeen.className = 'pv-seen' + (s.online ? ' st-on' : '');
+  }
+  function openProfile() {
+    var peer = deps.peer();
+    if (!peer || pvOpen) return;
+    pvName.textContent = peer.name || 'User'; pvNo.className = 'pv-no hid'; pvSeen.textContent = ''; pvSeen.className = 'pv-seen';
+    var who0 = peer.no; fetchPresence([who0]).then(function () { if (pvOpen && deps.peer() && deps.peer().no === who0) paintPv(); });
+    avatarInto(pvAv, peer.avatar, peer.name);
+    var who = peer.no;
+    rpc('goyame_socials_get', { p_no: String(who) }).then(function (l) { if (!(pvOpen && deps.peer() && deps.peer().no === who)) return;
+      if (!(l && l.hide_no === '1')) { pvNo.textContent = who; pvNo.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'); pvNo.className = 'pv-no'; }
+    }).catch(function () {});
+    pvOpen = true; pv.classList.add('show');
+    
+    rpc('goyame_profile_view', { p_peer_no: String(who) }).catch(function () {});   // so they can see who looked at their profile
+    try { history.pushState({ gprof2: 1 }, ''); } catch (e) {}
+  }
+  function closeProfile(fromPop) {
+    if (!pvOpen) return;
+    pvOpen = false; pv.classList.remove('show');
+    if (!fromPop && history.state && history.state.gprof2) { deps.backing(); history.back(); }
+  }
+  pvClose.addEventListener('click', function () { closeProfile(false); });
+  return { open: openProfile, close: closeProfile, paint: paintPv, isOpen: function () { return pvOpen; } };
+};

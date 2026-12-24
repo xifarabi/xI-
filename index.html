@@ -105,28 +105,6 @@ try{
   <button type="button" class="sp-out" id="spLogout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span>Log Out</span></button>
 </aside>
 
-<div class="pf-page" id="pfPage" role="dialog" aria-modal="true" aria-label="Profile" aria-hidden="true" inert>
-  <div class="pf-top">
-    <button type="button" class="sr-btn pf-back" id="pfBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="pf-head">Profile</div>
-    <button type="button" class="pf-views no-rip" id="pfViews" aria-label="Profile views" hidden></button>
-    <button type="button" class="sr-btn pf-pen no-rip" id="pfPen" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
-  </div>
-  <div class="pf-body">
-    <button type="button" class="pf-avbtn" id="pfAvBtn" aria-label="Change photo"><span class="av pf-av" id="pfAv"></span><span class="pf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
-    <input type="file" id="pfFile" accept="image/*" hidden>
-    <button type="button" class="pf-link hidden" id="pfReset">Use sign-in photo</button>
-    <div class="pf-name" id="pfName"></div>
-    <div class="pf-card">
-      <div class="pf-row"><span class="pf-k">Your number</span><span class="pf-v pf-num" id="pfNo">-</span></div>
-      <div class="pf-row"><span class="pf-k">Name</span><input class="pf-in" id="pfNameIn" type="text" maxlength="60" autocomplete="name" placeholder="Your name"></div>
-      <div class="pf-row"><span class="pf-k">Email</span><span class="pf-v pf-em"><span class="pf-prov" id="pfProv"></span><span id="pfMail2"></span></span></div>
-    </div>
-    <div class="pf-card pf-hidecard" style="margin-top:10px"><label class="pf-chk"><span id="pfHideT">Hide my number</span><input type="checkbox" id="pfHide" class="sw-in"><span class="sw" aria-hidden="true"></span></label></div>
-    <button type="button" class="pf-save" id="pfSave" disabled>Save</button>
-  </div>
-</div>
-
 <div class="ch-page" id="chPage" role="dialog" aria-modal="true" aria-label="Chat" aria-hidden="true" inert>
   <div class="ch-top">
     <button type="button" class="sr-btn ch-back no-rip" id="chBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -182,6 +160,7 @@ document.querySelectorAll('.xl[data-size]').forEach(function(h,i){
 </script>
 <script src="/config.js"></script>
 <script src="/texts.js"></script>
+<script src="/profile.js"></script>
 <script src="/app.js"></script>
 <script src="/translate.js"></script>
 <script src="/chat.js"></script>
