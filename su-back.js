@@ -86,3 +86,6 @@
     + '@keyframes chSpin{to{--chA:360deg}}';
   document.head.appendChild(css);
 })();
+
+/* Round Create account / Log in buttons and the half sheet (see account-sheet.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/account-sheet.js' }));
