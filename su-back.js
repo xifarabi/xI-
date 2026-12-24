@@ -36,6 +36,7 @@
 
 /* Chat: a newly arrived message from the other person appears a few words at a time.
    Messages already there when the chat opens (.static) and voice messages are left as they are.
+   When many arrive together only two are animated at a time, the rest appear at once, so the page stays fast.
    When it has finished, the original text node is put back, so copy and edit in chat.js work as before. */
 (function () {
   'use strict';
@@ -43,26 +44,32 @@
   if (!list || !window.MutationObserver) return;
 
   var css = document.createElement('style');
-  css.textContent = '.ch-words span{animation:chWords .6s ease-out both}@keyframes chWords{from{opacity:0}}';
+  css.textContent = '.ch-words span{animation:chWords .6s ease-out both}@keyframes chWords{from{opacity:0}}'
+    /* blurring behind every bubble is heavy with many messages, and cannot be seen on black */
+    + '#chPage .ch-msg{-webkit-backdrop-filter:none;backdrop-filter:none}';
   document.head.appendChild(css);
 
+  var running = 0;
   function reveal(msg) {
     var text = msg.firstChild;
-    if (!text || text.nodeType !== 3) return;
+    if (running >= 2 || !text || text.nodeType !== 3) return;
     var words = text.nodeValue.match(/\s*\S+\s*/g);
-    if (!words) return;
+    if (!words || words.length < 4) return;
     var box = document.createElement('span'), i = 0;
+    /* long messages take bigger steps, so no message needs more than 20 */
+    var size = Math.max(3, Math.ceil(words.length / 20));
+    var near = list.scrollHeight - list.scrollTop - list.clientHeight < 150;
+    running++;
     box.className = 'ch-words';
     msg.replaceChild(box, text);
     (function step() {
-      var near = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
       var part = document.createElement('span');
-      part.textContent = words.slice(i, i + 3).join('');
+      part.textContent = words.slice(i, i + size).join('');
       box.appendChild(part);
-      i += 3;
+      i += size;
       if (near) list.scrollTop = list.scrollHeight;
-      if (i < words.length) setTimeout(step, 300);
-      else setTimeout(function () { if (box.parentNode === msg) msg.replaceChild(text, box); }, 600);
+      if (i < words.length && msg.parentNode) setTimeout(step, 300);
+      else setTimeout(function () { running--; if (box.parentNode === msg) msg.replaceChild(text, box); }, 600);
     })();
   }
 
