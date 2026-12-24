@@ -15,8 +15,13 @@
   var css = document.createElement('style');
   css.textContent =
     '#pfPage #epView .pf-cam{color:#fff;z-index:2}'
-    /* the Edit page uses the same cover and photo shape as the profile, and the camera is not cut off */
+    /* the Edit page sits exactly where the profile sits, with the same shapes */
+    + '#pfPage.editing .pf-body{position:static!important;transform:none!important;animation:none!important}'
+    + '#pfPage.editing #epView{position:absolute;top:0;bottom:0;left:0;right:0;margin:0 auto!important;overflow-y:auto;overflow-x:hidden;background:#000}'
+    + '#pfPage #epView .ep-top{margin:0 0 calc(var(--u) * 80)!important}'
     + '#pfPage #epView .ep-cover{border-radius:calc(var(--u) * 28)!important}'
+    /* back arrow: same place and size as the menu button of the profile */
+    + '#pfPage #epView .ep-back{left:calc(var(--u) * 36)!important;top:calc(var(--u) * 36)!important;width:calc(var(--u) * 72)!important;height:calc(var(--u) * 72)!important;background:rgba(20,20,26,.82)!important}'
     + '#pfPage #epView #pfAvBtn{overflow:visible!important;padding:0!important}'
     + '#pfPage #epView #pfAv{width:calc(100% - 10px)!important;height:calc(100% - 10px)!important;margin:5px!important}'
     + '#pfPage .ep-cover,#pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
