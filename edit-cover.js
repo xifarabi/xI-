@@ -1,5 +1,6 @@
 /* Default cover (white and black) and default photo (white-grey); shows your own cover on the profile;
-   puts the saved name back after a refresh; fixes for taps and the camera buttons (loaded by config.js). */
+   puts the saved name and bio back after a refresh; bio under the social logos; logo borders;
+   fixes for taps and the camera buttons (loaded by config.js). */
 (function () {
   function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
   var lines = '';
@@ -19,6 +20,11 @@
     + '#pfPage .gp-cover{overflow:hidden}#pfPage .gp-cover img{display:block;width:100%;height:100%;object-fit:cover}'
     + '#pfPage #pfAv:not(:has(img)),#pfPage #pfView .gp-av .av:not(:has(img)),.pv.gp .pv-card>.av:not(:has(img)){background:' + person + ' center/cover!important;font-size:0!important}'
     + '#pfPage .av:not(:has(img)) svg,.pv.gp .pv-card>.av:not(:has(img)) svg{display:none}'
+    /* the logos stay under the name; the bio comes after them */
+    + '#pfPage #pfView .gp-box{display:flex;flex-direction:column}'
+    + '#pfPage #pfView .gp-bio{order:2;text-align:center;margin:4px calc(var(--u) * 26) 24px!important}'
+    /* a light grey ring so dark logos stand out on black */
+    + 'html #pfView .sc-row .sc-ic,html .pv .sc-row .sc-ic,html body #scPage .sc-ic{border:1px solid #55555c!important}'
     /* camera on the photo: small, white, never cut off */
     + '#pfPage #edView .gp-av{display:flex;align-items:center;justify-content:center;overflow:visible!important;cursor:pointer}'
     + '#pfPage #edView .ed-pc{right:0;bottom:0;width:calc(var(--u) * 44);height:calc(var(--u) * 44);background:#fff;color:#000;border:2px solid #000;z-index:2}'
@@ -67,6 +73,13 @@
       box.textContent = '';
       if (url) { var img = new Image(); img.alt = ''; img.src = url; box.appendChild(img); }
     }
+    function bio(text) {
+      var row = page.querySelector('#pfView .gp-row');
+      if (!row) return;
+      var b = page.querySelector('#pfView .gp-bio');
+      if (!b) { b = document.createElement('div'); b.className = 'gp-bio'; b.style.cssText = 'color:#aaa;font-size:14px;white-space:pre-wrap;word-break:break-word'; row.parentNode.insertBefore(b, row.nextSibling); }
+      b.textContent = text;
+    }
     /* after a refresh the page can come back with an empty name: fill it from the saved account */
     var saved = '', mail = '';
     var pfName = document.getElementById('pfName');
@@ -89,6 +102,7 @@
         mail = s.user.email || '';
         saved = m.custom_name || m.full_name || m.name || m.user_name || mail.split('@')[0];
         fill();
+        bio(m.custom_bio || '');
         show(/^https:\/\//i.test(url || '') ? url : '');
       }).catch(function () {});
     }
