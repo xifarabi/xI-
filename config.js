@@ -120,3 +120,40 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
     + '.sc-ic[aria-label="Snapchat"] path{fill:#fff;stroke:#000;stroke-width:1.3px;stroke-linejoin:round}';
   document.head.appendChild(el);
 })();
+
+/* Chat message box: grows with the text up to about 5 lines, then scrolls.
+   The one-line input is swapped for a textarea before chat.js takes hold of it. */
+(function () {
+  function swap() {
+    var old = document.getElementById('chIn');
+    if (!old) return false;
+    if (old.tagName !== 'INPUT') return true;
+    var t = document.createElement('textarea');
+    [].forEach.call(old.attributes, function (a) { if (a.name !== 'type') t.setAttribute(a.name, a.value); });
+    t.rows = 1;
+    old.parentNode.replaceChild(t, old);
+
+    function grow() {
+      t.style.height = 'auto';
+      if (t.scrollHeight) t.style.height = Math.min(t.scrollHeight, 132) + 'px';
+    }
+    t.addEventListener('input', grow);
+    /* chat.js also sets the text itself (after sending, when editing) */
+    var proto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    Object.defineProperty(t, 'value', {
+      get: function () { return proto.get.call(t); },
+      set: function (v) { proto.set.call(t, v); grow(); }
+    });
+
+    var css = document.createElement('style');
+    css.textContent = '#chPage .ch-bar{align-items:flex-end}'
+      + '#chPage .ch-box{height:auto;min-height:46px;border-radius:23px}'
+      + '#chPage .ch-bar textarea.ch-in{height:42px;max-height:132px;padding:10px 16px;line-height:22px;resize:none;overflow-y:auto}';
+    document.head.appendChild(css);
+    return true;
+  }
+  if (!swap()) {
+    var watch = new MutationObserver(function () { if (swap()) watch.disconnect(); });
+    watch.observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
