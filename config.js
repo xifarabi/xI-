@@ -91,32 +91,5 @@ window.GX_CONFIG = {
   document.head.appendChild(el);
 })();
 
-/* Profile page design (see profile.js). */
+/* Everything about the profile is in profile.js. */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/profile.js' }));
-
-/* Social links (see social.js). */
-document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social.js' }));
-
-/* Edit profile page (edit-profile.js), default cover and photo (edit-cover.js), video cover (video-cover.js). */
-['/edit-profile.js', '/edit-cover.js', '/video-cover.js'].forEach(function (src) {
-  document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
-});
-
-/* Make the logos look like the real ones. */
-(function () {
-  var el = document.createElement('style');
-  el.textContent =
-    /* no ring: it made a pale line along the edge of the gradient logos */
-    '#scPage .sc-ic,.sc-row .sc-ic{border:0!important}'
-    + '.sc-ic[aria-label="Messenger"]{background:radial-gradient(circle at 20% 100%,#0099ff 0%,#a033ff 60%,#ff5280 90%,#ff7061 100%)!important}'
-    + '.sc-ic[aria-label="Instagram"]{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)!important}'
-    + '.sc-ic[aria-label="TikTok"] svg{filter:drop-shadow(-1.5px -1px 0 #25f4ee) drop-shadow(1.5px 1px 0 #fe2c55)}'
-    /* these two shapes are already a full circle: coloured circle, white letter or plane */
-    + '.sc-ic[aria-label="Facebook"]{background:#fff!important;color:#0866ff!important}'
-    + '.sc-ic[aria-label="Telegram"]{background:#fff!important;color:#26a5e4!important}'
-    + '.sc-ic[aria-label="Facebook"] svg,.sc-ic[aria-label="Telegram"] svg{width:100%;height:100%}'
-    /* white ghost with a black outline */
-    + '.sc-ic[aria-label="Snapchat"] svg{width:66%;height:66%;overflow:visible}'
-    + '.sc-ic[aria-label="Snapchat"] path{fill:#fff;stroke:#000;stroke-width:1.3px;stroke-linejoin:round}';
-  document.head.appendChild(el);
-})();
