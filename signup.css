@@ -139,3 +139,13 @@ body:has(#su.on):not(.in-app) footer { visibility: hidden; }
 #su.su-fade { animation: suFade .45s ease both; }
 @keyframes suFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #su.su-fade { animation: none; } }
+
+/* ===== Chat: glass message bubbles (overrides style.css) ===== */
+.ch-page { background: radial-gradient(circle at 15% 25%, #5b2a86 0, transparent 45%), radial-gradient(circle at 90% 55%, #0f6b8a 0, transparent 45%), radial-gradient(circle at 30% 90%, #8a2f4f 0, transparent 40%), #05050d; }
+.ch-page .ch-bar, .ch-page .ch-box { background: transparent; }
+.ch-msg.mine, .ch-msg.their {
+  border-radius: 20px; background: rgba(255, 255, 255, .02); color: #fff; border: 1px solid rgba(190, 190, 190, .45);
+  -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px);
+}
+.ch-msg:not(.voice) { padding: 6px 13px; }
+.ch-msg:not(.voice) time { display: inline-block; margin: 0 0 0 8px; vertical-align: bottom; }
