@@ -111,10 +111,20 @@
       var img = page.querySelector('.ep-cover img');
       if (img) show(img.getAttribute('src'));
     }).observe(page, { childList: true, subtree: true });
+    /* keep the cover in place when Edit opens, so the default picture does not flash */
+    new MutationObserver(function () {
+      var box = page.querySelector('.ep-cover'), img = page.querySelector('#pfView .gp-cover img');
+      if (page.classList.contains('editing') && box && img && !box.firstChild) box.appendChild(img.cloneNode());
+    }).observe(page, { attributes: true, attributeFilter: ['class'] });
     var wasOpen = false;
     function opened() {
       var open = document.body.classList.contains('pf-open');
-      if (open && !wasOpen) load();
+      if (open && !wasOpen) {
+        load();
+        /* after a refresh only the profile comes back: open Settings under it, as usual,
+           so the account is loaded (the photo upload needs it) */
+        if (!document.body.classList.contains('sp-open')) document.getElementById('spTab').click();
+      }
       wasOpen = open;
     }
     new MutationObserver(opened).observe(document.body, { attributes: true, attributeFilter: ['class'] });
