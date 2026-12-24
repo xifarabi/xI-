@@ -83,8 +83,8 @@
   }).observe(list, { childList: true });
 })();
 
-/* Chat: the time (with AM/PM) and the profile picture sit on the bottom border of every message, text and voice.
-   The length of a voice message stands next to its play button. */
+/* Chat: the time (with AM/PM) sits on the bottom border of every message. Only voice messages show the
+   profile picture there, and the length of a voice message stands next to its play button. */
 (function () {
   'use strict';
   var list = document.getElementById('chList');
@@ -92,33 +92,20 @@
 
   var css = document.createElement('style');
   css.textContent = '#chList{padding-bottom:30px}'
-    + '#chList .ch-msg{position:relative;min-width:124px;margin-bottom:18px}'
-    + '#chList .ch-msg:not(.voice){padding:8px 14px 13px}'
+    + '#chList .ch-msg{position:relative;min-width:92px;margin-bottom:10px}'
+    + '#chList .ch-msg:not(.voice){padding:6px 13px 9px}'
     /* the black behind the time cuts the border line, leaving a small gap on both sides */
-    + '#chList .ch-msg time{position:absolute;right:48px;bottom:-8px;left:auto;display:block;height:14px;margin:0;padding:0 7px;'
+    + '#chList .ch-msg time{position:absolute;right:12px;bottom:-8px;left:auto;display:block;height:14px;margin:0;padding:0 7px;'
     + 'background:#000;color:#bbb;opacity:1;font-size:0;line-height:14px;white-space:nowrap}'
     + '#chList .ch-msg time::after{content:attr(data-h);font-size:11px}'
     + '#chList .ch-msg time i{font-size:11px}'
-    /* a bit more than half of the picture is outside, so it never covers the text */
-    + '#chList .ch-msg .gx-ava,#chList .ch-msg .vc-ava{position:absolute;right:14px;bottom:-21px;width:30px;height:30px}'
-    + '#chList .ch-msg .gx-ava .av,#chList .ch-msg .vc-ava .av{width:30px;height:30px;font-size:13px;background-color:#000}'
-    + '#chList .ch-msg.voice{min-width:268px;padding:8px 12px 14px}'
+    /* voice: the picture, a bit more than half outside, with the time beside it */
+    + '#chList .ch-msg.voice{min-width:268px;margin-bottom:18px;padding:8px 12px 14px}'
+    + '#chList .ch-msg.voice time{right:48px}'
+    + '#chList .ch-msg .vc-ava{position:absolute;right:14px;bottom:-21px;width:30px;height:30px}'
+    + '#chList .ch-msg .vc-ava .av{width:30px;height:30px;font-size:13px;background-color:#000}'
     + '#chList .vc-line .vc-dur{flex:none;margin:0}';
   document.head.appendChild(css);
-
-  function picture(msg) {
-    var holder = document.createElement('span'), av = document.createElement('span');
-    holder.className = 'gx-ava';
-    av.className = 'av';
-    holder.appendChild(av);
-    var mine = msg.classList.contains('mine'), me = window.__myAvatar;
-    if (mine && me && window.__setAvatar) window.__setAvatar(av, me.url, me.name);
-    else {
-      var src = document.getElementById(mine ? 'pfAv' : 'chAv');
-      if (src) av.innerHTML = src.innerHTML;
-    }
-    msg.appendChild(holder);
-  }
 
   function dress(msg) {
     var time = msg.querySelector('time'), date = new Date(msg.dataset.t);
@@ -127,7 +114,7 @@
     if (msg.classList.contains('voice')) {
       var line = msg.querySelector('.vc-line'), length = msg.querySelector('.vc-dur');
       if (line && length) line.insertBefore(length, line.querySelector('.vc-track'));
-    } else if (!msg.querySelector('.gx-ava')) picture(msg);
+    }
   }
 
   function isMessage(node) { return node.classList && node.classList.contains('ch-msg'); }
