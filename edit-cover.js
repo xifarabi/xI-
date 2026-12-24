@@ -14,7 +14,11 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#pfPage #epView .pf-cam{color:#fff}'
+    '#pfPage #epView .pf-cam{color:#fff;z-index:2}'
+    /* the Edit page uses the same cover and photo shape as the profile, and the camera is not cut off */
+    + '#pfPage #epView .ep-cover{border-radius:calc(var(--u) * 28)!important}'
+    + '#pfPage #epView #pfAvBtn{overflow:visible!important;padding:0!important}'
+    + '#pfPage #epView #pfAv{width:calc(100% - 10px)!important;height:calc(100% - 10px)!important;margin:5px!important}'
     + '#pfPage .ep-cover,#pfPage #pfView .gp-cover,.pv.gp .pv-card .gp-cover{background:' + cover + ' center/cover}'
     + '#pfPage .gp-cover{overflow:hidden}#pfPage .gp-cover img{display:block;width:100%;height:100%;object-fit:cover}'
     + '#pfPage #pfAv:not(:has(img)),#pfPage #pfView .gp-av .av:not(:has(img)),.pv.gp .pv-card>.av:not(:has(img)){background:' + person + ' center/cover!important;font-size:0!important}'
