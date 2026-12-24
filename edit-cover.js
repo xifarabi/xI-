@@ -1,5 +1,5 @@
 /* Default cover (white and black) and default photo (white-grey); shows your own cover on the profile;
-   fixes for taps and the camera buttons (loaded by config.js). */
+   puts the saved name back after a refresh; fixes for taps and the camera buttons (loaded by config.js). */
 (function () {
   function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
   var lines = '';
@@ -67,9 +67,28 @@
       box.textContent = '';
       if (url) { var img = new Image(); img.alt = ''; img.src = url; box.appendChild(img); }
     }
+    /* after a refresh the page can come back with an empty name: fill it from the saved account */
+    var saved = '', mail = '';
+    var pfName = document.getElementById('pfName');
+    function fill() {
+      var input = document.getElementById('pfNameIn'), m = document.getElementById('pfMail2');
+      if (saved && !pfName.textContent.trim()) {
+        pfName.textContent = saved;
+        var sp = document.getElementById('spName');
+        if (sp && !sp.textContent.trim()) sp.textContent = saved;
+      }
+      if (saved && input && !input.value) { input.value = saved; input.dataset.orig = saved; }
+      if (mail && m && !m.textContent.trim()) m.textContent = mail;
+    }
+    new MutationObserver(fill).observe(pfName, { childList: true, characterData: true, subtree: true });
     function load() {
       window.GOYAME_CLIENT().then(function (c) { return c.auth.getSession(); }).then(function (r) {
-        var s = r.data.session, url = s && s.user.user_metadata && s.user.user_metadata.custom_cover;
+        var s = r.data.session;
+        if (!s) return;
+        var m = s.user.user_metadata || {}, url = m.custom_cover;
+        mail = s.user.email || '';
+        saved = m.custom_name || m.full_name || m.name || m.user_name || mail.split('@')[0];
+        fill();
         show(/^https:\/\//i.test(url || '') ? url : '');
       }).catch(function () {});
     }
