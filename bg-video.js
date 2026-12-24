@@ -121,3 +121,6 @@
   document.addEventListener('pointerdown', update);
   update();
 })();
+
+/* AI chatbot on the home page (see ai-bot.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-bot.js' }));
