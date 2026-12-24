@@ -1,6 +1,6 @@
-/* Login page video background.
-   Upload any .mp4 or .webm file to the top folder of the repo and it plays behind the login page.
-   With more than one video, the one whose name sorts last is used. No video = plain black. */
+/* Login page background: a video or a picture.
+   Upload any .mp4, .webm, .jpg, .png, .webp or .gif file to the top folder of the repo and it shows behind the login page.
+   .github/workflows/bg-video.yml keeps only the newest one. With none = plain black. */
 (function () {
   var API = 'https://api.github.com/repos/xifarabi/xI-/contents/';
   var KEY = 'bgVideo';
@@ -21,7 +21,11 @@
     return !login.classList.contains('hidden') && !document.body.classList.contains('in-app');
   }
 
+  /* "video" holds the element on screen: a <video>, or an <img> for a picture */
+  function isPic() { return !!video && video.tagName === 'IMG'; }
+
   function ready() {
+    if (isPic()) return video.complete && video.naturalWidth > 0;
     return !!video && video.readyState >= 2 && !video.seeking;
   }
 
@@ -32,7 +36,7 @@
     if (on !== document.body.classList.contains('has-bgv')) document.body.classList.toggle('has-bgv', on);
     /* Once the video is fully visible, the picture under it is no longer needed. */
     if (on && !timer) timer = setTimeout(function () { document.body.classList.add('bgv-done'); }, 1000);
-    if (!video) return;
+    if (!video || isPic()) return;
     if (show && !document.hidden) { var p = video.play(); if (p) p.catch(function () {}); }
     else video.pause();
   }
@@ -41,8 +45,9 @@
   function keep() {
     if (!ready()) return;
     try {
-      var c = document.createElement('canvas'), k = Math.min(1, 640 / video.videoHeight);
-      c.width = video.videoWidth * k; c.height = video.videoHeight * k;
+      var w = video.videoWidth || video.naturalWidth, h = video.videoHeight || video.naturalHeight;
+      var c = document.createElement('canvas'), k = Math.min(1, 640 / h);
+      c.width = w * k; c.height = h * k;
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       localStorage.setItem('bgFrame', c.toDataURL('image/jpeg', 0.8));
     } catch (e) {}
@@ -62,6 +67,21 @@
     video = null;
     if (!url) {
       forget();
+      return update();
+    }
+    if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(url)) {
+      video = document.createElement('img');
+      video.id = 'bgVideo';
+      video.alt = '';
+      video.setAttribute('aria-hidden', 'true');
+      video.addEventListener('load', function () { keep(); update(); });
+      video.addEventListener('error', function () {
+        if (src !== url) return;
+        forget();
+        if (url !== FIRST) play(FIRST);
+      });
+      video.src = url;
+      document.body.appendChild(video);
       return update();
     }
     video = document.createElement('video');
@@ -101,7 +121,7 @@
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (files) {
-      var list = files.filter(function (f) { return f.type === 'file' && /\.(mp4|webm)$/i.test(f.name); })
+      var list = files.filter(function (f) { return f.type === 'file' && /\.(mp4|webm|jpe?g|png|webp|gif)$/i.test(f.name); })
         .sort(function (a, b) { return a.name.localeCompare(b.name); });
       var f = list[list.length - 1];
       var url = f ? '/' + encodeURIComponent(f.name) + '?v=' + f.sha.slice(0, 8) : '';
