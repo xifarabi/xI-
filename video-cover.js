@@ -1,8 +1,8 @@
 /* Video photo and video cover (MP4), only for accounts listed in video_allowed (loaded by config.js).
    A still frame is saved as the ordinary photo/cover, so every other place keeps working;
-   the video is laid over it on your own profile and Edit page. */
+   the video is laid over it on your profile, your Edit page and when others open your profile. */
 (function () {
-  var MAX = 10485760, now = {}, cleaning = false;
+  var MAX = 10485760, now = {}, failed = {}, cleaning = false;
   var KINDS = {
     cover: { input: 'edCoverFile', boxes: '#pfView .gp-cover,#edView .ep-cover', w: 1280, h: 745 },
     avatar: { input: 'pfFile', boxes: '#pfView .gp-av .av,#edView .gp-av .av', w: 256, h: 256 }
@@ -19,20 +19,45 @@
     });
     return out;
   }
+  /* each box keeps its own player: when the page redraws the box, the same one goes back in,
+     so the video does not load again or start over */
+  function attach(box, want) {
+    var v = box.gxVideo;
+    if (!want || failed[want.url]) {
+      if (v) v.remove();
+      box.gxVideo = null;
+      return;
+    }
+    if (!v || v.getAttribute('src') !== want.url) {
+      if (v) v.remove();
+      v = box.gxVideo = document.createElement('video');
+      v.defaultMuted = v.muted = v.autoplay = v.loop = v.playsInline = true;
+      v.poster = want.pic;
+      v.onerror = function () { failed[want.url] = true; v.remove(); };
+      v.src = want.url;
+    }
+    if (v.parentNode !== box) {
+      box.appendChild(v);
+      v.play().catch(function () {});
+    }
+  }
+  function each(selector, fn) { Array.prototype.forEach.call(document.querySelectorAll(selector), fn); }
   function paint() {
     Object.keys(KINDS).forEach(function (k) {
-      Array.prototype.forEach.call(document.querySelectorAll(KINDS[k].boxes), function (box) {
-        var old = box.querySelector('video'), want = now[k];
-        if (old && want && old.getAttribute('src') === want.url) return;
-        if (old) old.remove();
-        if (!want) return;
-        var v = document.createElement('video');
-        v.defaultMuted = v.muted = v.autoplay = v.loop = v.playsInline = true;
-        v.poster = want.pic;
-        v.src = want.url;
-        box.appendChild(v);
-        v.play().catch(function () {});
-      });
+      each(KINDS[k].boxes, function (box) { attach(box, now[k]); });
+    });
+  }
+
+  /* another person's profile: their videos sit beside their uploaded photo
+     (a replaced video is deleted, so a missing file simply leaves the picture) */
+  function others() {
+    each('.pv .pv-card', function (card) {
+      var av = card.querySelector(':scope > .av'), img = av && av.querySelector('img');
+      var m = img && /^(https:\/\/.+\/object\/public\/)avatars\/([0-9a-f-]{36})\/avatar\.jpg(\?v=\d+)?$/i.exec(img.getAttribute('src'));
+      function want(kind) { return m ? { pic: kind === 'avatar' ? img.src : '', url: m[1] + 'videos/' + m[2] + '/' + kind + '-video' + (m[3] || '') } : null; }
+      var cover = card.querySelector('.gp-cover');
+      if (av) attach(av, want('avatar'));
+      if (cover) attach(cover, want('cover'));
     });
   }
   function set(state) {
@@ -119,9 +144,12 @@
     if (!page || !$('edCoverFile') || !window.GOYAME_CLIENT) return setTimeout(init, 300);
     var css = document.createElement('style');
     css.textContent = '#pfPage .gp-cover,#pfPage .gp-av .av{position:relative;overflow:hidden}'
-      + '#pfPage .gp-cover video,#pfPage .gp-av .av video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}';
+      + '.pv.gp .pv-card .gp-cover{position:relative;overflow:hidden}.pv.gp .pv-card>.av{overflow:hidden}'
+      + '.pv.gp .gp-cover video,.pv.gp .pv-card>.av video,#pfPage .gp-cover video,#pfPage .gp-av .av video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}';
     document.head.appendChild(css);
     new MutationObserver(paint).observe(page, { childList: true, subtree: true });
+    var view = document.querySelector('.pv');
+    if (view) new MutationObserver(others).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 
     window.GOYAME_CLIENT().then(function (c) {
       c.auth.onAuthStateChange(function (event, session) {
