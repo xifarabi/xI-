@@ -27,6 +27,8 @@
       + S + ' .su-i:focus,' + S + ' .su-i:focus-visible{outline:0;border-color:#fff;box-shadow:none}'
       + S + ' .su-i:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 60px #0d0d0d inset;border-color:#fff}'
       + S + ' .su-next{border-radius:24px}'
+      /* no jump from Log in to Create account (still in the page: the round button uses it) */
+      + S + ' .su-pg[data-s="11"] .su-lc .su-lk:last-child{display:none}'
       /* ball loader, top left */
       + '#gxBalls{display:none;position:absolute;left:24px;top:22px;width:44px;height:44px;z-index:6}'
       + '#gxBalls i{position:absolute;left:18px;top:18px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;transform:translateY(-15px);transform-origin:50% 50%;animation:gxR 2.1s cubic-bezier(.65,0,.35,1) infinite,gxF 2.1s linear infinite}'
@@ -68,6 +70,16 @@
         var link = [].filter.call(su.querySelectorAll('.su-pg[data-s="11"] button'), function (x) { return x.textContent.trim() === 'Create account'; })[0];
         if (link) link.click();
       }
+      setTimeout(function () { su.classList.remove('gx-now'); }, 500);
+    });
+
+    /* Log in and Create account are separate: Back on the first Create account page closes the sheet.
+       signup.js (which runs first) has just stepped to Log in, so go back once more. */
+    function has(n, c) { var p = su.querySelector('.su-pg[data-s="' + n + '"]'); return !!p && p.classList.contains(c); }
+    window.addEventListener('popstate', function () {
+      if (document.body.classList.contains('in-app') || !(has(1, 'out') && has(1, 'rv') && has(11, 'on'))) return;
+      su.classList.add('gx-now');
+      history.back();
       setTimeout(function () { su.classList.remove('gx-now'); }, 500);
     });
 
