@@ -83,8 +83,9 @@
   }).observe(list, { childList: true });
 })();
 
-/* Chat: the time (with AM/PM) sits on the bottom border of every message. Only voice messages show the
-   profile picture there, and the length of a voice message stands next to its play button. */
+/* Chat: the time (with AM/PM) sits on the bottom border of a message when the bubble is wide enough for it,
+   and just under the bubble when it is not (very short messages). Only voice messages show the profile
+   picture, and the length of a voice message stands next to its play button. */
 (function () {
   'use strict';
   var list = document.getElementById('chList');
@@ -92,13 +93,17 @@
 
   var css = document.createElement('style');
   css.textContent = '#chList{padding-bottom:30px}'
-    + '#chList .ch-msg{position:relative;min-width:92px;margin-bottom:10px}'
+    + '#chList .ch-msg{position:relative;margin-bottom:10px}'
     + '#chList .ch-msg:not(.voice){padding:6px 13px 9px}'
     /* the black behind the time cuts the border line, leaving a small gap on both sides */
     + '#chList .ch-msg time{position:absolute;right:12px;bottom:-8px;left:auto;display:block;height:14px;margin:0;padding:0 7px;'
     + 'background:#000;color:#bbb;opacity:1;font-size:0;line-height:14px;white-space:nowrap}'
     + '#chList .ch-msg time::after{content:attr(data-h);font-size:11px}'
     + '#chList .ch-msg time i{font-size:11px}'
+    /* too narrow for the time: it goes under the bubble */
+    + '#chList .ch-msg.gx-out{margin-bottom:18px}'
+    + '#chList .ch-msg.gx-out time{top:calc(100% + 3px);bottom:auto;right:0;padding:0 3px}'
+    + '#chList .ch-msg.gx-out.their time{right:auto;left:0}'
     /* voice: the picture, a bit more than half outside, with the time beside it */
     + '#chList .ch-msg.voice{min-width:268px;margin-bottom:18px;padding:8px 12px 14px}'
     + '#chList .ch-msg.voice time{right:48px}'
@@ -107,6 +112,16 @@
     + '#chList .vc-line .vc-dur{flex:none;margin:0}';
   document.head.appendChild(css);
 
+  /* does the time fit on the border? checked again whenever the bubble changes size */
+  function fit(msg) {
+    var time = msg.querySelector('time');
+    if (!time || !msg.offsetWidth || msg.classList.contains('voice')) return;
+    msg.classList.toggle('gx-out', msg.offsetWidth < time.offsetWidth + 26);
+  }
+  var sizes = window.ResizeObserver && new ResizeObserver(function (all) {
+    all.forEach(function (one) { fit(one.target); });
+  });
+
   function dress(msg) {
     var time = msg.querySelector('time'), date = new Date(msg.dataset.t);
     /* kept in an attribute, so it stays when chat.js writes the time again (sent, edited) */
@@ -114,6 +129,9 @@
     if (msg.classList.contains('voice')) {
       var line = msg.querySelector('.vc-line'), length = msg.querySelector('.vc-dur');
       if (line && length) line.insertBefore(length, line.querySelector('.vc-track'));
+    } else {
+      fit(msg);
+      if (sizes) sizes.observe(msg);
     }
   }
 
