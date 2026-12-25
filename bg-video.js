@@ -151,3 +151,6 @@
   document.head.appendChild(css);
   document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-bot.js' }));
 })();
+
+/* Social links page: moving row of grey logos (see social-strip.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social-strip.js' }));
