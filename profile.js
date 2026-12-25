@@ -45,9 +45,17 @@
       + '.pv.gp .pv-back{left:calc(50% - var(--u) * 300)}.pv.gp .gp-send{width:calc(var(--u) * 72);right:calc(50% - var(--u) * 300)}'
       + '.pv.gp .gp-send svg,.pv.gp .pv-back svg{width:52%;height:52%}'
       /* profile photo pops in when a profile opens */
-      + 'body.pf-open #pfView .gp-av,.pv.gp.show .pv-card>.av{animation:gpPop .5s .15s cubic-bezier(.34,1.56,.64,1) both}'
+      + 'body.pf-open #pfView .gp-av.pop,.pv.gp.show .pv-card>.av{animation:gpPop .5s .15s cubic-bezier(.34,1.56,.64,1) both}'
       + '@keyframes gpPop{from{scale:.4;opacity:0}}'
-      + '@media (prefers-reduced-motion:reduce){body.pf-open #pfView .gp-av,.pv.gp.show .pv-card>.av{animation:none}}';
+      + '@media (prefers-reduced-motion:reduce){body.pf-open #pfView .gp-av.pop,.pv.gp.show .pv-card>.av{animation:none}}'
+      /* edit page: parts pop in, and slide out to the right on Back */
+      + '#edView .gp-row>*,#edView .ed-box,#edView .ed-save,#edView [data-a=cover]{animation:gpPop .55s cubic-bezier(.34,1.45,.64,1) both;animation-delay:var(--d,0s)}'
+      + '#edView .ed-name{--d:.05s}#edView .gp-no{--d:.12s}#edView label.ed-box{--d:.19s}#edView label.ed-hide{--d:.26s}#edView .ed-save{--d:.33s}'
+      + '#edView.leaving .gp-row>*,#edView.leaving .ed-box,#edView.leaving .ed-save,#edView.leaving [data-a=cover]{animation:gpOut .42s cubic-bezier(.55,0,.85,.4) both}'
+      + '@keyframes gpOut{to{translate:110vw 0;opacity:0}}'
+      /* back on the profile: name, number and bio pop in */
+      + '#pfView.pop .gp-row>*,#pfView.pop .gp-bio{animation:gpPop .55s cubic-bezier(.34,1.45,.64,1) both}'
+      + '@media (prefers-reduced-motion:reduce){#edView .gp-row>*,#edView .ed-box,#edView .ed-save,#edView [data-a=cover],#pfView.pop .gp-row>*,#pfView.pop .gp-bio{animation:none!important}}';
     document.head.appendChild(css);
 
     function mk(tag, cls, html, label) {
@@ -138,7 +146,7 @@
     }
     new MutationObserver(function () {
       var open = document.body.classList.contains('pf-open');
-      if (open && !init.open) { view.scrollTop = 0; sync(); load(); }
+      if (open && !init.open) { av.classList.add('pop'); view.classList.remove('pop'); view.scrollTop = 0; sync(); load(); }
       init.open = open;
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -160,8 +168,34 @@
       });
     }
 
+    /* the photo pops once per visit, not again after leaving Edit */
+    av.addEventListener('animationend', function () { av.classList.remove('pop'); });
+
+    /* Back on the edit page: let the parts slide out first */
+    var leaving = false, passing = false;
+    document.addEventListener('click', function (e) {
+      var back = e.target.closest && e.target.closest('#edView [data-a=back]');
+      if (!back || passing) return;
+      e.stopPropagation(); e.preventDefault();
+      if (leaving) return;
+      leaving = true;
+      var ed = $('edView');
+      ed.classList.add('leaving');
+      setTimeout(function () {
+        passing = true; back.click(); passing = false; leaving = false;
+        ed.classList.remove('leaving');
+      }, 420);
+    }, true);
+    var editing = false;
+    new MutationObserver(function () {
+      var on = page.classList.contains('editing');
+      if (editing && !on) view.classList.add('pop');
+      else if (on) view.classList.remove('pop');
+      editing = on;
+    }).observe(page, { attributes: true, attributeFilter: ['class'] });
+
     sync();
-    if (document.body.classList.contains('pf-open')) { init.open = true; load(); }
+    if (document.body.classList.contains('pf-open')) { init.open = true; av.classList.add('pop'); load(); }
   }
   if (document.readyState === 'complete') init();
   else window.addEventListener('load', init);
