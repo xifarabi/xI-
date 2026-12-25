@@ -51,7 +51,7 @@
       /* edit page: parts pop in, and slide out to the right on Back */
       + '#edView .gp-row>*,#edView .ed-box,#edView .ed-save,#edView [data-a=cover]{animation:gpPop .55s cubic-bezier(.34,1.45,.64,1) both;animation-delay:var(--d,0s)}'
       + '#edView .ed-name{--d:.05s}#edView .gp-no{--d:.12s}#edView label.ed-box{--d:.19s}#edView label.ed-hide{--d:.26s}#edView .ed-save{--d:.33s}'
-      + '#edView.leaving .gp-row>*,#edView.leaving .ed-box,#edView.leaving .ed-save,#edView.leaving [data-a=cover]{animation:gpOut .42s cubic-bezier(.55,0,.85,.4) both}'
+      + '#edView.leaving .gp-row>*,#edView.leaving .ed-box,#edView.leaving .ed-save,#edView.leaving [data-a=cover]{animation:gpOut .34s cubic-bezier(.55,0,.85,.4) both;animation-delay:calc(var(--d,0s) * 2)}'
       + '@keyframes gpOut{to{translate:110vw 0;opacity:0}}'
       /* back on the profile: name, number and bio pop in */
       + '#pfView.pop .gp-row>*,#pfView.pop .gp-bio{animation:gpPop .55s cubic-bezier(.34,1.45,.64,1) both}'
@@ -184,7 +184,7 @@
       setTimeout(function () {
         passing = true; back.click(); passing = false; leaving = false;
         ed.classList.remove('leaving');
-      }, 420);
+      }, 1050);
     }, true);
     var editing = false;
     new MutationObserver(function () {
