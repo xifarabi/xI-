@@ -43,7 +43,11 @@
       + '.pv.gp .gp-mask:empty{display:none}'
       + '.pv.gp .pv-back,.pv.gp .gp-send{position:absolute;top:calc(var(--u) * 36);width:calc(var(--u) * 72);height:calc(var(--u) * 72);display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:50%;background:rgba(20,20,26,.82);color:#fff;z-index:5}'
       + '.pv.gp .pv-back{left:calc(50% - var(--u) * 300)}.pv.gp .gp-send{width:calc(var(--u) * 72);right:calc(50% - var(--u) * 300)}'
-      + '.pv.gp .gp-send svg,.pv.gp .pv-back svg{width:52%;height:52%}';
+      + '.pv.gp .gp-send svg,.pv.gp .pv-back svg{width:52%;height:52%}'
+      /* profile photo pops in when a profile opens */
+      + 'body.pf-open #pfView .gp-av,.pv.gp.show .pv-card>.av{animation:gpPop .5s .15s cubic-bezier(.34,1.56,.64,1) both}'
+      + '@keyframes gpPop{from{scale:.4;opacity:0}}'
+      + '@media (prefers-reduced-motion:reduce){body.pf-open #pfView .gp-av,.pv.gp.show .pv-card>.av{animation:none}}';
     document.head.appendChild(css);
 
     function mk(tag, cls, html, label) {
