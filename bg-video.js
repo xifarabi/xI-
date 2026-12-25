@@ -142,5 +142,12 @@
   update();
 })();
 
-/* AI chatbot on the home page (see ai-bot.js). */
-document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-bot.js' }));
+/* AI chatbot on the home page (see ai-bot.js).
+   Its voice (read aloud) is switched off: no listen icon and no menu row for it. */
+(function () {
+  try { localStorage.setItem('gx_ai_auto', 'false'); } catch (e) {}
+  var css = document.createElement('style');
+  css.textContent = '#aiPage button[aria-label="Listen"],#aiPage .ai-menu button[aria-label^="Read aloud"]{display:none!important}';
+  document.head.appendChild(css);
+  document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-bot.js' }));
+})();
