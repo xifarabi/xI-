@@ -15,7 +15,9 @@
     + '#hpPage .hp-top button{width:42px;height:42px;padding:0;border-radius:50%;font-size:22px}'
     + '.hp-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}'
     + '#hpPage .hp-body>button{flex:none;text-align:left;animation:hpUp .45s both}@keyframes hpUp{from{opacity:0;translate:0 14px}}'
-    + '#hpPage .hp-body>button.hp-go{margin-top:auto;text-align:center;font-weight:700;background:#fff;color:#000}'
+    /* chat support: just the icon, bottom right, no border */
+    + '#hpPage .hp-body>button.hp-go{display:block;margin:auto 0 0 auto;width:76px;height:76px;padding:0;border:0;background:none}'
+    + '#hpPage .hp-go svg{display:block;width:76px;height:76px;overflow:visible}'
     + '.hp-m{flex:none;max-width:88%;padding:10px 14px;border:1px solid #444;border-radius:18px;line-height:1.55;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}'
     + '.hp-m.me{align-self:flex-end;background:#222}'
     + '.hp-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}'
@@ -46,7 +48,13 @@
     b.style.animationDelay = (i * 0.12) + 's';
     home.appendChild(b);
   });
-  var go = btn('hp-go', 'Chat support', chat);
+  /* two speech bubbles; the one in front holds a big and a small four-pointed star */
+  var go = btn('hp-go', '', chat);
+  go.setAttribute('aria-label', 'Chat support');
+  go.innerHTML = '<svg viewBox="0 0 32 32" fill="#000" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M2 3h15v10H8l-6 4z"/><path d="M9 9h21v18l-6-4H9z"/>'
+    + '<path fill="#fff" stroke="none" d="M17.5 10C18.2 13.9 19.6 15.3 23.5 16C19.6 16.7 18.2 18.1 17.5 22C16.8 18.1 15.4 16.7 11.5 16C15.4 15.3 16.8 13.9 17.5 10Z"/>'
+    + '<path fill="#fff" stroke="none" d="M24 17.5C24.3 19.2 25 19.9 26.7 20.2C25 20.5 24.3 21.2 24 22.9C23.7 21.2 23 20.5 21.3 20.2C23 19.9 23.7 19.2 24 17.5Z"/></svg>';
   go.style.animationDelay = '.48s';
   home.appendChild(go);
 
