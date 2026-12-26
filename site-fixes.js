@@ -21,6 +21,24 @@
   });
 })();
 
+/* Profile photo, cover and profile video uploads are switched off (the server refuses them too).
+   Pictures already saved stay. */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#pfPage #edView .ed-pc,#pfPage #edView [data-a=cover],#pfAvBtn{display:none!important}'
+    + '#pfPage #edView [data-a=photo],#pfPage #pfView .gp-av{pointer-events:none}';
+  document.head.appendChild(css);
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#pfFile,#edCoverFile,#pfAvBtn,[data-a=photo],[data-a=cover]')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+})();
+
+/* Tab and home-screen icon: the xl logo. */
+[].forEach.call(document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]'), function (l) { l.href = '/icon.svg?v=2'; });
+
 /* AI chatbot on the home page (see ai-bot.js).
    Its voice (read aloud) is switched off: no listen icon and no menu row for it. */
 (function () {
