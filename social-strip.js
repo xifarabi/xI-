@@ -28,3 +28,6 @@
 
 /* Galaxy AI shows site buttons in the chat (see ai-buttons.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-buttons.js' }));
+
+/* Help row in Settings, help page and support chat (see help.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/help.js' }));
