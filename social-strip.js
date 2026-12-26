@@ -31,3 +31,6 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
 
 /* Help row in Settings, help page and support chat (see help.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/help.js' }));
+
+/* Star typing animation in the AI and help chats (see gemini-typing.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/gemini-typing.js' }));
