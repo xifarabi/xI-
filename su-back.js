@@ -146,3 +146,6 @@
 
 /* Round Create account / Log in buttons and the half sheet (see account-sheet.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/account-sheet.js' }));
+
+/* Scheduled number change on the profile (see number-change.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/number-change.js' }));
