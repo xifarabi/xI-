@@ -23,14 +23,18 @@
       + '#ncSheet h3{margin:0 0 10px;font-size:18px}#ncSheet p{margin:0 0 16px;font-size:14px;line-height:1.6;color:#aaa}'
       + '#ncSheet .nc-row{display:flex;gap:10px}'
       + '#ncSheet button{flex:1;width:auto;height:48px;margin:0;border:0;border-radius:14px;background:#2c2c2e;color:#fff;font:700 15px Arial,sans-serif;box-shadow:none;filter:none}'
-      + '#ncSheet [data-a="ok"]{background:#fff;color:#000}';
+      + '#ncSheet [data-a="ok"]{background:#fff;color:#000}'
+      /* the warning triangle draws itself, then shakes, like the site's toast icons (style.css) */
+      + '#ncSheet .toast-icon{margin:0 auto 12px;width:56px;height:56px;background:rgba(255,69,58,.12)}#ncSheet .toast-icon svg{width:36px;height:36px;stroke:#ff453a}#ncSheet .toast-icon .dot{fill:#ff453a;animation-delay:.95s}'
+      + '#ncSheet .toast-icon .ring{animation-delay:.4s}#ncSheet .toast-icon .mark{animation-delay:.75s}#ncSheet .toast-icon.err{animation-delay:1.15s}'
+      + '#ncSheet .nc-new{margin:0 0 16px;padding:12px;border-radius:14px;background:#2c2c2e}#ncSheet .nc-new small{display:block;color:#aaa;font-size:12px;margin-bottom:4px}#ncSheet .nc-new b{font-size:22px;letter-spacing:1px}';
     document.head.appendChild(css);
 
     var sheet = document.createElement('div');
     sheet.id = 'ncSheet';
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-label', 'Number change scheduled');
-    sheet.innerHTML = '<div><h3></h3><p>Your number is scheduled to change. You can cancel before the time runs out and keep your current number.</p>'
+    sheet.innerHTML = '<div><div class="toast-icon err" aria-label="Warning"><svg viewBox="0 0 24 24"><path class="ring" pathLength="1" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path class="mark" pathLength="1" d="M12 9v4"/><circle class="dot" cx="12" cy="17" r="1.1"/></svg></div><h3></h3><p>Your number is scheduled to change. You can cancel before the time runs out and keep your current number.</p><div class="nc-new"><small>Your new number</small><b></b></div>'
       + '<div class="nc-row"><button type="button" data-a="no">Cancel change</button><button type="button" data-a="ok">OK</button></div></div>';
     document.body.appendChild(sheet);
 
@@ -68,7 +72,8 @@
         var now = document.getElementById('pfNo').textContent.trim();
         /* the number has changed: load the page again so every part of the app uses the new one */
         if (r.changed || (/^\d+$/.test(now) && now !== r.user_no)) return location.reload();
-        if (r.seconds_left === null) hide(); else show(r.seconds_left);
+        if (r.seconds_left === null) hide();
+        else { sheet.querySelector('.nc-new b').textContent = r.next_no || ''; show(r.seconds_left); }
       }, function () { busy = false; });
     }
 
@@ -76,6 +81,8 @@
       if (!view.classList.contains('cut') || !(e.target.closest && e.target.closest('#pfView .gp-no'))) return;
       e.stopPropagation(); e.preventDefault();
       title();
+      /* a fresh copy of the icon, so it draws again every time */
+      var ic = sheet.querySelector('.toast-icon'); ic.replaceWith(ic.cloneNode(true));
       sheet.classList.add('on');
     }, true);
     sheet.addEventListener('click', function (e) {
