@@ -64,30 +64,15 @@ window.GX_CONFIG = {
   })();
 })();
 
-/* Login page video background (see bg-video.js) and the back arrow of the sign-in pages (see su-back.js). */
-['/bg-video.js', '/su-back.js'].forEach(function (src) {
+/* Small fixes and add-ons (site-fixes.js) and the back arrow of the sign-in pages (su-back.js). */
+['/site-fixes.js', '/su-back.js'].forEach(function (src) {
   document.head.appendChild(Object.assign(document.createElement('script'), { src: src }));
 });
 
-/* Runs before the video loads: grey glass buttons, and a picture instead of black.
-   The picture is the one saved on the last visit, or bg.jpg from the repo on a first visit.
-   It sits in the same place and size as the video, which fades in over it.
-   No picture once the last check found no video: then the page is plain black. */
+/* Grey glass buttons on the login page. */
 (function () {
-  var css = '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.06)}', pic = '', video = null;
-  try {
-    pic = localStorage.getItem('bgFrame') || '';
-    video = localStorage.getItem('bgVideo');
-  } catch (e) {}
-  if (pic.indexOf('data:image/jpeg') !== 0) pic = video === '' ? '' : '/bg.jpg';
-  if (pic) {
-    var on = 'html:not(.mfl-on) body:not(.in-app):not(.bgv-done)';
-    css += on + '{background:transparent}'
-      + on + '::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(' + pic + ') center/cover no-repeat}';
-  }
   var el = document.createElement('style');
-  el.id = 'bgEarly';
-  el.textContent = css;
+  el.textContent = '#login .auth-btn,#login .auth-btn:hover{background:rgba(255,255,255,.06)}';
   document.head.appendChild(el);
 })();
 
