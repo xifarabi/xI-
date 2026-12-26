@@ -25,3 +25,6 @@
   /* social.js builds the page after the site has loaded */
   var tries = 0, timer = setInterval(function () { if (add() || ++tries > 100) clearInterval(timer); }, 200);
 })();
+
+/* Galaxy AI shows site buttons in the chat (see ai-buttons.js). */
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/ai-buttons.js' }));
