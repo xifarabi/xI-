@@ -35,6 +35,7 @@
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social-strip.js' }));
 
 /* Search: the bar opens from the search button leftwards up to the logo, and the results slide in from the right.
+   Closing is the opposite: the results slide away to the right, then the bar shrinks back into the button.
    The searching itself is unchanged (chat.js). A found user has a message icon instead of the save button. */
 (function () {
   var icon = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'black\' stroke-width=\'2\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M21 12a8 8 0 0 1-11.6 7L4 20l1.2-4.6A8 8 0 1 1 21 12z\'/%3E%3C/svg%3E") center/contain no-repeat';
@@ -51,10 +52,33 @@ document.head.appendChild(Object.assign(document.createElement('script'), { src:
     + 'body.on-search .su-stage .sr-back svg{display:none}body.on-search .su-stage .sr-back::after{content:"\\2715";font-size:15px}'
     + 'body.on-search #suRes{animation:gxSlide .55s cubic-bezier(.16,1,.3,1)}'
     + '@keyframes gxSlide{from{transform:translateX(100%)}}'
+    /* closing */
+    + 'body.on-search.gx-closing #suRes{animation:none;transform:translateX(110%);transition:transform .4s ease-in}'
+    + 'body.on-search.gx-closing .su-stage{animation:none;left:calc(100% - 108px);transition:left .4s cubic-bezier(.22,1,.36,1) .12s}'
+    + 'body.on-search.gx-closing .su-stage .su-search{padding:0;overflow:hidden}'
+    + 'body.on-search.gx-closing .su-search>*,body.on-search.gx-closing .su-stage .sr-back{opacity:0;transition:opacity .2s}'
     + '#suRes .su-card .su-save{display:none}'
     + '#suRes .su-card[role="button"]::after{content:"";flex:none;width:22px;height:22px;margin:0 6px 0 auto;background:rgba(255,255,255,.8);-webkit-mask:' + icon + ';mask:' + icon + '}';
   document.head.appendChild(css);
 
-  var tab = document.getElementById('srTab'), box = document.getElementById('suIn');
-  if (tab && box) tab.addEventListener('click', function () { setTimeout(function () { box.focus(); }, 0); });
+  var tab = document.getElementById('srTab'), box = document.getElementById('suIn'), back = document.getElementById('srBack');
+  if (tab && box) tab.addEventListener('click', function () {
+    document.body.classList.remove('gx-closing');
+    setTimeout(function () { box.focus(); }, 0);
+  });
+
+  /* the cross: play the closing animation first, then let chat.js close the page */
+  var closing = false, ready = false;
+  if (back) document.addEventListener('click', function (e) {
+    if (!back.contains(e.target) || ready) return;
+    e.stopPropagation();
+    if (closing) return;
+    closing = true;
+    box.blur();
+    document.body.classList.add('gx-closing');
+    setTimeout(function () {
+      ready = true; back.click(); ready = false; closing = false;
+      setTimeout(function () { document.body.classList.remove('gx-closing'); }, 300);
+    }, 540);
+  }, true);
 })();
