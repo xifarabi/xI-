@@ -33,3 +33,28 @@
 
 /* Social links page: moving row of grey logos (see social-strip.js). */
 document.head.appendChild(Object.assign(document.createElement('script'), { src: '/social-strip.js' }));
+
+/* Search: the bar opens from the search button leftwards up to the logo, and the results slide in from the right.
+   The searching itself is unchanged (chat.js). A found user has a message icon instead of the save button. */
+(function () {
+  var icon = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'black\' stroke-width=\'2\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M21 12a8 8 0 0 1-11.6 7L4 20l1.2-4.6A8 8 0 1 1 21 12z\'/%3E%3C/svg%3E") center/contain no-repeat';
+  var css = document.createElement('style');
+  css.textContent =
+    /* the logo and the settings button stay on screen */
+    'body.in-app.on-search header{display:block}body.in-app.on-search .sp-tab{display:flex}'
+    + '#search{animation:none!important}'
+    + 'body.on-search .su-stage{position:fixed;top:26px;left:73px;right:66px;width:auto;max-width:none;margin:0;gap:0;z-index:3500;animation:gxOpen .45s cubic-bezier(.22,1,.36,1)}'
+    + '@keyframes gxOpen{from{left:calc(100% - 108px)}}'
+    + 'body.on-search .su-stage .su-search{height:42px;padding:0 42px 0 14px;background:#000}'
+    /* the back button becomes the close cross at the end of the bar */
+    + 'body.on-search .su-stage .sr-back{position:absolute;top:1px;right:1px;z-index:2;width:40px;height:40px;border:0;background:none}'
+    + 'body.on-search .su-stage .sr-back svg{display:none}body.on-search .su-stage .sr-back::after{content:"\\2715";font-size:15px}'
+    + 'body.on-search #suRes{animation:gxSlide .55s cubic-bezier(.16,1,.3,1)}'
+    + '@keyframes gxSlide{from{transform:translateX(100%)}}'
+    + '#suRes .su-card .su-save{display:none}'
+    + '#suRes .su-card[role="button"]::after{content:"";flex:none;width:22px;height:22px;margin:0 6px 0 auto;background:rgba(255,255,255,.8);-webkit-mask:' + icon + ';mask:' + icon + '}';
+  document.head.appendChild(css);
+
+  var tab = document.getElementById('srTab'), box = document.getElementById('suIn');
+  if (tab && box) tab.addEventListener('click', function () { setTimeout(function () { box.focus(); }, 0); });
+})();
