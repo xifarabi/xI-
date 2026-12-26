@@ -10,5 +10,5 @@ self.GX_PUSH = {
     messagingSenderId: '',
     appId: ''
   },
-  vapidKey: ''
+  vapidKey: 'BBvMNJ5B9NvZGs-q4bgV9oN6IFJ6SKcQvSFluDZmDQPokC7SqbkiElgVctLNzg1o48UTf4jwe9jwcf0ImgTzN7o'
 };
